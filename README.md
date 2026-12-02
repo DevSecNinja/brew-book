@@ -59,6 +59,14 @@ Changes go live once the **Pages** run finishes (~1–2 min) and the CDN
 refreshes. A daily scheduled run and the manual **Run workflow** button are
 backstops if an event is ever missed.
 
+Once a review is live, that Pages run comments the **published review page**
+URL on the review issue. Each issue gets one such comment, which is edited in
+place if the page URL changes, so re-runs and the daily run add nothing.
+Nothing is posted when the build or deploy fails, or for a review the live site
+doesn't contain. The validation bot's auto-publish doesn't start a Pages run by
+itself (`GITHUB_TOKEN` events never do), so for those reviews the link arrives
+with the next deploy that includes them.
+
 > Editing a published (closed) issue does **not** re-run the validation bot —
 > that only runs on review issues that aren't published yet.
 
@@ -150,7 +158,7 @@ never runs against the GitHub API.
 ```text
 products/       # per-product config: identity, palette, field schema, display
 src/            # shared frontend ES modules (views, router, safe DOM helpers)
-scripts/        # build-data.js, build-site.js + pure lib/ (parse, sanitize, aggregate)
+scripts/        # build-data.js, build-site.js, notify-published.js + pure lib/ (parse, sanitize, aggregate, review-link)
 data/           # generated <product>.json + raw-issue sample fixtures
 assets/icons/   # per-product PWA icons
 styles.css      # shared structural CSS (palette is generated per product)

@@ -112,13 +112,16 @@ review card via the product's `reviewMeta()`.
 ## data/<product>.json (build artifact)
 
 Copied to `dist/<product>/data/items.json` — a product-agnostic path, so the
-shared SPA needs no per-product wiring.
+shared SPA needs no per-product wiring. `source` is `github` for live issues,
+`sample` or `sample-fallback` for the fixture; only `github` data gets review
+link comments (specs/002-published-review-link).
 
 ```json
 {
   "generatedAt": "2026-07-08T00:00:00Z",
   "buildId": "__BUILD_ID__",
   "product": "coffee",
+  "source": "github",
   "itemCount": 2,
   "reviewCount": 3,
   "items": [ { "slug": "…", "name": "…", "maker": "…",

@@ -7,7 +7,8 @@ name: Pages
 #
 # Reviews are re-fetched from published GitHub Issues on every run, so
 # publishing, unpublishing or editing an issue is the whole state machine —
-# there is no "already processed" marker.
+# there is no "already processed" marker. After a production deploy, the
+# review-links job comments each live review's page URL on its issue.
 #
 # The build happens here rather than inside the shared workflow, because it
 # needs a GITHUB_TOKEN to read those issues. Both sites are built and tested
@@ -64,6 +65,9 @@ jobs:
     permissions:
       contents: read
       issues: read
+    outputs:
+      # Stamped into each site's data/items.json; review-links waits for it.
+      build-id: ${{ steps.build.outputs.build-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,12 +94,14 @@ jobs:
       # fixtures, so preview deploys never run unreviewed code against the
       # GitHub API. Only the production branch reads live published issues.
       - name: Build both sites
+        id: build
         env:
           GITHUB_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
           APP_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          BUILD_ID="${APP_COMMIT_SHA::12}-$(date -u +%Y%m%d%H%M%S)" \
-            npm run build
+          BUILD_ID="${APP_COMMIT_SHA::12}-$(date -u +%Y%m%d%H%M%S)"
+          echo "build-id=${BUILD_ID}" >>"${GITHUB_OUTPUT}"
+          BUILD_ID="${BUILD_ID}" npm run build
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -177,3 +183,51 @@ jobs:
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  review-links:
+    name: Link published reviews
+    needs:
+      - build
+      - bean-book
+      - leaf-book
+    # Production deploys only, and per site only when its deploy succeeded.
+    # The script also waits until the live site serves this run's build, so a
+    # skipped or failed deploy never produces a link. Every deploy reconciles
+    # all live reviews: the validation bot publishes with GITHUB_TOKEN, and
+    # those events start no workflow, so the link comes on the next deploy.
+    if: >-
+      ${{ !cancelled() && github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One reconciliation at a time, so overlapping runs can't both post.
+    concurrency:
+      group: pages-review-links
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          # renovate: datasource=node-version depName=node
+          node-version: "24"
+
+      # No npm ci: the script only imports the repo's own modules.
+      - name: Link Bean Book reviews
+        if: ${{ needs.bean-book.result == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ needs.build.outputs.build-id }}
+        run: node scripts/notify-published.js coffee
+
+      - name: Link Leaf Book reviews
+        if: ${{ needs.leaf-book.result == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ needs.build.outputs.build-id }}
+        run: node scripts/notify-published.js tea
