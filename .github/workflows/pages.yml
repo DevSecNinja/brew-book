@@ -226,7 +226,8 @@ jobs:
         run: node scripts/notify-published.js coffee
 
       - name: Link Leaf Book reviews
-        if: ${{ needs.leaf-book.result == 'success' }}
+        # Also after a failed Bean Book step: each site reconciles on its own.
+        if: ${{ !cancelled() && needs.leaf-book.result == 'success' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BUILD_ID: ${{ needs.build.outputs.build-id }}

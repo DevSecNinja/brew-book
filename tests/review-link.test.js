@@ -44,8 +44,11 @@ function fakeWorld({ site = {}, comments = {} } = {}) {
       return served === undefined ? json({}, 404) : json(served);
     }
     const path = url.replace(`https://api.github.com/repos/${REPO}`, '');
-    let m = /^\/issues\/(\d+)\/comments\?/.exec(path);
-    if (m && method === 'GET') return json(state.comments[m[1]] ?? []);
+    let m = /^\/issues\/(\d+)\/comments\?per_page=(\d+)&page=(\d+)$/.exec(path);
+    if (m && method === 'GET') {
+      const [size, page] = [Number(m[2]), Number(m[3])];
+      return json((state.comments[m[1]] ?? []).slice((page - 1) * size, page * size));
+    }
     m = /^\/issues\/(\d+)\/comments$/.exec(path);
     if (m && method === 'POST') {
       const comment = { id: state.nextId++, user: { login: BOT }, body: JSON.parse(init.body).body };
@@ -135,6 +138,15 @@ describe('notifyPublished', () => {
     const again = await run(world);
     expect(again.results.map((r) => r.action)).toEqual(['none', 'none', 'none']);
     expect(world.state.writes).toHaveLength(3);
+  });
+
+  it('finds its comment on a late page of a long thread', async () => {
+    const chatter = Array.from({ length: 2050 }, (_, i) => ({ id: i + 1, user: { login: 'someone' }, body: 'hi' }));
+    const ours = { id: 9999, user: { login: BOT }, body: commentBody(coffee, 'https://coffee.ravensberg.org/bean/other-bean/') };
+    const world = fakeWorld({ site: { coffee: liveData(coffee) }, comments: { 7: [...chatter, ours] } });
+    const result = await run(world);
+    expect(result.results.find((r) => r.issue === 7).action).toBe('none');
+    expect(world.state.comments[7]).toHaveLength(2051);
   });
 
   it('edits the existing comment when the page moves', async () => {

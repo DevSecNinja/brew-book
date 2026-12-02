@@ -73,8 +73,9 @@ export function githubComments(repo, token, fetch = globalThis.fetch) {
   }
   return {
     async list(issue) {
+      // Read to the end: stopping early could miss the marker and duplicate it.
       const all = [];
-      for (let page = 1; page <= 20; page += 1) {
+      for (let page = 1; ; page += 1) {
         const batch = await call('GET', `/issues/${issue}/comments?per_page=100&page=${page}`);
         if (!Array.isArray(batch)) break;
         all.push(...batch);
