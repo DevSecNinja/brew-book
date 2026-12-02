@@ -60,7 +60,7 @@ jobs:
       github.event.action == 'unlabeled' ||
       contains(github.event.issue.labels.*.name, 'bean-review') ||
       contains(github.event.issue.labels.*.name, 'tea-review')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -198,7 +198,7 @@ jobs:
     if: >-
       ${{ !cancelled() && github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main' && needs.build.result == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     # One reconciliation at a time, so overlapping runs can't both post.
     concurrency:
