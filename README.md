@@ -36,8 +36,8 @@ You (or anyone) open a review issue    ──►  Owner closes it with the
 
 ## Submit a review
 
-- ☕ [Bean Review issue](../../issues/new?template=bean-review.yml)
-- 🍃 [Tea Review issue](../../issues/new?template=tea-review.yml)
+- ☕ [Bean Review issue](https://github.com/DevSecNinja/brew-book/issues/new?template=bean-review.yml)
+- 🍃 [Tea Review issue](https://github.com/DevSecNinja/brew-book/issues/new?template=tea-review.yml)
 
 Fill in the form. Once it's reviewed and published by the maintainer, it shows
 up on the matching site.
