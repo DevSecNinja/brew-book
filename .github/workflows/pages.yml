@@ -76,7 +76,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           # renovate: datasource=node-version depName=node
-          node-version: "24"
+          node-version: "26"
           cache: npm
 
       - run: npm ci
@@ -215,7 +215,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           # renovate: datasource=node-version depName=node
-          node-version: "24"
+          node-version: "26"
 
       # No npm ci: the script only imports the repo's own modules.
       - name: Link Bean Book reviews
