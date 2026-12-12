@@ -26,8 +26,10 @@ specs/003-best-brew-settings (#134).
   The guide ignores `roaster` without `bean`, so `roaster` is only sent
   together with `bean`. `water` and `coffee` are never sent. The contract is
   final in DevSecNinja/v60-brew-guide#289 (its
-  `specs/002-bean-book-deep-links/contracts/recipe-link.md`). Until that PR is
-  live, the guide ignores `bean` and `roaster` and still applies `ratio`.
+  `specs/002-bean-book-deep-links/contracts/recipe-link.md`). #289 MUST be live
+  before this feature ships. The current guide ignores `bean` and `roaster`,
+  and for a returning visitor with a saved brew it restores that brew's ratio
+  over the link's. #289 makes the linked ratio win.
 - Q: Which ratio is pre-set? → A: The ratio from the bean's best settings
   (feature 003), if it is within 1:14–1:18. Otherwise the link has no
   `ratio`, and the guide uses its default.
