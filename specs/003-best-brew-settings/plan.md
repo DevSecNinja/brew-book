@@ -7,10 +7,12 @@
 `aggregate()` gains an optional, config-driven step that picks each item's best
 recipe review and stores the winning settings as `item.bestSettings`. Both
 renderers turn that into a "Best V60 settings" panel from the same pure helper.
-`build-site.js` writes the guide feed and a one-rule Cloudflare Pages
-`_headers` file when the product config declares a `brewGuide` with a
-`feedPath`. Coffee opts in. Tea declares neither block, so its data, pages and
-output stay as they are.
+`build-site.js` writes a Cloudflare Pages `_headers` file for every product
+that removes the platform's default wildcard CORS header. When the product
+config declares a `brewGuide` with a `feedPath`, it also writes the guide feed
+and a rule that allows only the guide's origin to read it. Coffee opts in. Tea
+declares neither block, so its data and pages stay as they are; it gets only
+the detach rule.
 
 ## Config (`products/coffee.js`)
 
@@ -59,13 +61,19 @@ brewGuide: {
 - **`_headers` is generated, not committed.** The repo has no headers file yet;
   CSP is a meta tag. The shared deploy runs `wrangler pages deploy
   dist/<product>`, and Cloudflare Pages reads `_headers` from that directory
-  (verified against the current Cloudflare Pages headers docs). The build emits
-  exactly one rule:
-  `<feedPath>` → `Access-Control-Allow-Origin: <origin of brewGuide.url>`, which
-  overrides the platform default for that path. The file itself is never
-  served. The PR preview confirmed this, and also showed that Cloudflare Pages
-  already sends `Access-Control-Allow-Origin: *` on every other asset by
-  default, in production too. Changing that site-wide default is out of scope.
+  (verified against the current Cloudflare Pages headers docs). The PR preview
+  showed that Pages sends `Access-Control-Allow-Origin: *` on every asset by
+  default, in production too. At the owner's decision, `headersFile()` emits,
+  for every product:
+  1. `/*` → `! Access-Control-Allow-Origin`, which detaches the default
+     site-wide.
+  2. Only when the product publishes a feed, `<feedPath>` →
+     `Access-Control-Allow-Origin: <origin of brewGuide.url>`.
+
+  Pages applies rules in file order and `!` only removes what is already set,
+  so the feed rule must come second. The policy is product-agnostic and the
+  feed rule comes from the config, so nothing product-specific is hard-coded.
+  The file itself is never served.
 - **No service worker change.** The guide fetches the feed from its own origin,
   outside Bean Book's service worker scope.
 

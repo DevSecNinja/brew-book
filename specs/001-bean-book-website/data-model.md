@@ -156,10 +156,11 @@ as `Yes` and are hidden when false.
 
 ## Brew-guide feed (`dist/<product><brewGuide.feedPath>`)
 
-Built from the item data when the product declares `brewGuide`, together with a
-Cloudflare Pages `_headers` rule that sets `Access-Control-Allow-Origin` to the
-origin of `brewGuide.url` for that path, overriding Cloudflare Pages' default
-`*`. For coffee this is
+Built from the item data when the product declares `brewGuide`. A Cloudflare
+Pages `_headers` rule sets `Access-Control-Allow-Origin` to the origin of
+`brewGuide.url` for that path. Every product's `_headers` first detaches Pages'
+default `Access-Control-Allow-Origin: *` on `/*`, so no other path is readable
+cross-origin. For coffee the feed is
 `https://coffee.ravensberg.org/api/v60-beans.json`:
 
 ```json
