@@ -179,6 +179,13 @@ export function rebuildItems(json, product, { limits = LIMITS } = {}) {
     }
   }
   const items = aggregate(reviews, product);
+  // Pooling can merge or split the published buckets, so re-check the limits.
+  if (items.length > limits.items) {
+    throw new DataError('limit_exceeded', `Published data has more than ${limits.items} items.`);
+  }
+  if (items.some((item) => item.reviews.length > limits.reviewsPerItem)) {
+    throw new DataError('limit_exceeded', `A published item has more than ${limits.reviewsPerItem} reviews.`);
+  }
 
   // Keep a published slug only when it is this item's own slug or a "-N" duplicate of it.
   const used = new Set();

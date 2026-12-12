@@ -81,6 +81,12 @@ describe('rebuildItems', () => {
     expect(() => rebuildItems({ items: [] }, coffee, { limits: { ...LIMITS, items: -1 } })).toThrow(/^limit_exceeded/);
     const tooMany = { items: [{ slug: 'x', reviews: [review(), review({ id: 2 })] }] };
     expect(() => rebuildItems(tooMany, coffee, { limits: { ...LIMITS, reviewsPerItem: 1 } })).toThrow(/^limit_exceeded/);
+    // Two buckets within the limit that merge into one item over it.
+    const split = { items: [{ slug: 'a', reviews: [review({ id: 1 })] }, { slug: 'b', reviews: [review({ id: 2 })] }] };
+    expect(() => rebuildItems(split, coffee, { limits: { ...LIMITS, reviewsPerItem: 1 } })).toThrow(/^limit_exceeded/);
+    // One bucket within the item limit that splits into more items than allowed.
+    const mixed = { items: [{ slug: 'a', reviews: [review({ id: 1 }), review({ id: 2, name: 'Other' })] }] };
+    expect(() => rebuildItems(mixed, coffee, { limits: { ...LIMITS, items: 1 } })).toThrow(/^limit_exceeded/);
   });
 });
 
