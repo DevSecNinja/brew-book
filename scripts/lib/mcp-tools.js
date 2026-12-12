@@ -143,11 +143,16 @@ function bestSettingsView(item, product) {
   };
 }
 
-/** Feature-003 best settings for one item, or every item that has them. */
-export function getBestSettings(items, product, slug = null) {
+/** Throws `not_supported` unless the product has best settings. */
+export function requireBestSettings(product) {
   if (!product.bestSettings) {
     throw new DataError('not_supported', `${product.site.name} has no best brew settings.`);
   }
+}
+
+/** Feature-003 best settings for one item, or every item that has them. */
+export function getBestSettings(items, product, slug = null) {
+  requireBestSettings(product);
   const view = (item) => ({
     slug: item.slug,
     name: item.name,
@@ -156,7 +161,7 @@ export function getBestSettings(items, product, slug = null) {
     url: pageUrl(item, product),
     ...bestSettingsView(item, product),
   });
-  if (slug) return view(findItem(items, slug));
+  if (slug != null) return view(findItem(items, slug));
   const withSettings = items.filter((i) => i.bestSettings);
   return { total: withSettings.length, items: withSettings.map(view) };
 }

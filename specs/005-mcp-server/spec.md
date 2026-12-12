@@ -37,7 +37,9 @@ core for all products, and the official MCP SDK justified and pinned. Builds on
   matches the recomputed one (or its `-N` duplicate suffix).
 - Q: What does "best V60 settings" return? → A: The feature-003 summary
   (`pickBestSettings`), with the feature-004 deep link (`brewGuideUrl`).
-  Products without `bestSettings` get a `not_supported` error.
+  Products without `bestSettings` get a `not_supported` error before any data
+  is loaded. An explicitly supplied slug, even an empty one, is always
+  validated.
 - Q: What does search match? → A: Case-insensitive literal text over name,
   maker, origins and flavours, plus optional exact filters (`maker`,
   `origin`, `flavour`) and `minRating`. Results use the site's order: rating,
@@ -52,13 +54,16 @@ core for all products, and the official MCP SDK justified and pinned. Builds on
   `issues/new?template=…` URL with what was prefilled, what was ignored and
   why, and what is left for the form: checkbox fields, which GitHub can't
   prefill, and every field the form or config marks required that wasn't
-  given, including the form's confirmation checkbox. It never creates
-  anything.
+  given, including the form's confirmation checkbox. Only the form's exact
+  placeholder option (`Other (not listed)`) is rejected as a maker name; a
+  real name such as `Other Brother Coffee` goes through the placeholder and
+  the "if not listed" field. It never creates anything.
 - Q: Which reviewer details are returned? → A: Only what the site already shows:
   the GitHub login, the review's issue URL and the date. No avatars.
 - Q: What are the limits? → A: 4 MiB per fetched file, a 10 s timeout that
   also covers reading the body, 5,000 items, 1,000 reviews per item, 1 MiB per
-  tool result, 1–50 search results, and an 8,000-character draft URL. Data over
+  tool result (UTF-8 bytes of the whole response, including both its text and
+  structured copies), 1–50 search results, and an 8,000-character draft URL. Data over
   a limit fails with `limit_exceeded`; it is never truncated into a partial
   answer. Slugs are accepted up to the longest one the build can produce.
   Failures return MCP tool errors with a prefix: `invalid_input`, `not_found`,

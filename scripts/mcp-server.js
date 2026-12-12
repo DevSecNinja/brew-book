@@ -18,12 +18,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { PRODUCTS, PRODUCT_IDS, getProduct } from '../products/index.js';
 import { loadItems, DataError } from './lib/mcp-data.js';
-import { listProducts, searchItems, getItem, getBestSettings, getStats, MAX_SLUG } from './lib/mcp-tools.js';
+import {
+  listProducts, searchItems, getItem, getBestSettings, getStats, requireBestSettings, MAX_SLUG,
+} from './lib/mcp-tools.js';
 import { parseIssueForm } from './lib/issue-form.js';
 import { buildReviewDraft } from './lib/review-draft.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const MAX_RESULT_CHARS = 1024 * 1024;
+export const MAX_RESULT_BYTES = 1024 * 1024;
 
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
@@ -35,13 +37,14 @@ export function readForms(products = Object.values(PRODUCTS)) {
   ]));
 }
 
-function result(data, source = null) {
+/** A tool result; the limit counts UTF-8 bytes of the whole response (text + structured copy). */
+export function result(data, source = null, maxBytes = MAX_RESULT_BYTES) {
   const structuredContent = { data, source };
-  const text = JSON.stringify(structuredContent, null, 2);
-  if (text.length > MAX_RESULT_CHARS) {
+  const response = { content: [{ type: 'text', text: JSON.stringify(structuredContent, null, 2) }], structuredContent };
+  if (Buffer.byteLength(JSON.stringify(response), 'utf8') > maxBytes) {
     throw new DataError('limit_exceeded', 'The result is too large; narrow the query or lower the limit.');
   }
-  return { content: [{ type: 'text', text }], structuredContent };
+  return response;
 }
 
 function failure(err) {
@@ -73,9 +76,11 @@ export function createServer({ dataDir = null, load = null, forms = readForms() 
   const product = z.enum(PRODUCT_IDS).describe(`Which site: ${products.map((p) => `${p.id} = ${p.site.name}`).join(', ')}.`);
   const slug = z.string().max(MAX_SLUG).describe('Item slug, as returned by search_items.');
 
-  const withData = (fn) => async (args) => {
+  // `check` runs before any data is loaded, so unsupported requests fail fast.
+  const withData = (fn, check = null) => async (args) => {
     try {
       const p = getProduct(args.product);
+      if (check) check(p);
       const { source, items } = await loader(p);
       return result(fn(items, p, args), source);
     } catch (err) {
@@ -131,7 +136,7 @@ export function createServer({ dataDir = null, load = null, forms = readForms() 
     inputSchema: { product, slug: slug.optional() },
     outputSchema,
     annotations: readOnly,
-  }, withData((items, p, a) => getBestSettings(items, p, a.slug ?? null)));
+  }, withData((items, p, a) => getBestSettings(items, p, a.slug ?? null), requireBestSettings));
 
   server.registerTool('get_stats', {
     title: 'Get stats',

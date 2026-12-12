@@ -51,6 +51,9 @@ describe('buildReviewDraft', () => {
       roaster: 'Other (not listed)', roaster_other: 'My Local Roastery',
     });
     expect(draft({ maker: 'Other (not listed)' }).ignored[0].field).toBe('maker');
+    expect(params(draft({ maker: 'Other Brother Coffee' }))).toMatchObject({
+      roaster: 'Other (not listed)', roaster_other: 'Other Brother Coffee',
+    });
   });
 
   it('reports what it could not pre-fill, and why', () => {

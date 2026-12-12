@@ -69,6 +69,10 @@ describe('getBestSettings', () => {
   it('is not supported for tea', () => {
     expect(() => getBestSettings([], tea)).toThrow(/^not_supported/);
   });
+
+  it('validates an explicitly empty slug instead of listing everything', () => {
+    expect(() => getBestSettings(beans, coffee, '')).toThrow(/^invalid_input/);
+  });
 });
 
 describe('getStats', () => {

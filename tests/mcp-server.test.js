@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { createServer, parseArgs } from '../scripts/mcp-server.js';
+import { createServer, parseArgs, result } from '../scripts/mcp-server.js';
 import { loadItems, DataError } from '../scripts/lib/mcp-data.js';
 
 const call = async (client, name, args = {}) => {
@@ -50,6 +50,10 @@ describe('MCP server (in memory)', () => {
     const notSupported = await call(client, 'get_best_settings', { product: 'tea' });
     expect(notSupported.isError).toBe(true);
     expect(notSupported.content[0].text).toMatch(/^not_supported:/);
+    globalThis.failTea = true;
+    const beforeLoad = await call(client, 'get_best_settings', { product: 'tea' });
+    globalThis.failTea = false;
+    expect(beforeLoad.content[0].text).toMatch(/^not_supported:/);
     const missing = await call(client, 'get_item', { product: 'coffee', slug: 'nope' });
     expect(missing.content[0].text).toMatch(/^not_found:/);
     globalThis.failTea = true;
@@ -68,6 +72,13 @@ describe('MCP server (in memory)', () => {
 });
 
 describe('MCP server CLI', () => {
+  it('limits results by UTF-8 bytes of the whole response', () => {
+    const data = 'é'.repeat(300);
+    expect(JSON.stringify({ data }).length).toBeLessThan(1000);
+    expect(() => result(data, null, 1000)).toThrow(/^limit_exceeded/);
+    expect(result('ok', null, 1000).structuredContent.data).toBe('ok');
+  });
+
   it('parses its options', () => {
     expect(parseArgs([])).toEqual({ dataDir: null, help: false });
     expect(parseArgs(['--data-dir', 'data']).dataDir).toMatch(/data$/);

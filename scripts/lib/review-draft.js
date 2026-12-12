@@ -11,6 +11,7 @@ import { DataError } from './mcp-data.js';
 
 export const MAX_DRAFT_URL = 8000;
 
+/** The form's "Other (not listed)" style placeholder option. */
 const isOther = (option) => /^other\b/i.test(option);
 
 /** The exact dropdown option for a sanitized value, or null. */
@@ -80,14 +81,15 @@ export function buildReviewDraft(product, form, input) {
 
     const ids = [];
     if (field.type === 'choiceOther') {
-      if (isOther(clean)) {
+      // Only the exact placeholder option is rejected; "Other Brother Coffee" is a real name.
+      const otherOption = entry.options.find(isOther);
+      if (otherOption && clean.toLowerCase() === otherOption.toLowerCase()) {
         ignored.push({ field: key, reason: `Name the ${field.label.toLowerCase()} instead of "${clean}".` });
         delete review[field.id];
         continue;
       }
-      const listed = entry.options.find((o) => !isOther(o) && o.toLowerCase() === clean.toLowerCase());
+      const listed = entry.options.find((o) => o !== otherOption && o.toLowerCase() === clean.toLowerCase());
       const otherEntry = byLabel.get(field.otherLabel);
-      const otherOption = entry.options.find(isOther);
       if (listed) {
         review[field.id] = listed;
         params.set(entry.id, listed);
