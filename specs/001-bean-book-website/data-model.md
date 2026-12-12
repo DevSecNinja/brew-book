@@ -158,7 +158,8 @@ as `Yes` and are hidden when false.
 
 Built from the item data when the product declares `brewGuide`, together with a
 Cloudflare Pages `_headers` rule that sets `Access-Control-Allow-Origin` to the
-origin of `brewGuide.url` for that path only. For coffee this is
+origin of `brewGuide.url` for that path, overriding Cloudflare Pages' default
+`*`. For coffee this is
 `https://coffee.ravensberg.org/api/v60-beans.json`:
 
 ```json

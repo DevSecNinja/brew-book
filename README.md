@@ -94,8 +94,9 @@ recipe from the single best of those reviews: highest rating, then the most
 recorded settings, then the newest. The same data is published at
 `https://coffee.ravensberg.org/api/v60-beans.json` for the
 [V60 Brew Guide](https://v60.ravensberg.org). A generated Cloudflare Pages
-`_headers` file lets only `https://v60.ravensberg.org` read that one path
-cross-origin. Both are driven by `bestSettings` and `brewGuide` in
+`_headers` file sets that path's `Access-Control-Allow-Origin` to exactly
+`https://v60.ravensberg.org` (Cloudflare Pages otherwise sends `*` by default).
+Both are driven by `bestSettings` and `brewGuide` in
 `products/coffee.js`; Leaf Book declares neither. See
 [specs/003-best-brew-settings](./specs/003-best-brew-settings/spec.md).
 

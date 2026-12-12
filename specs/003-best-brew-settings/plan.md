@@ -61,8 +61,11 @@ brewGuide: {
   dist/<product>`, and Cloudflare Pages reads `_headers` from that directory
   (verified against the current Cloudflare Pages headers docs). The build emits
   exactly one rule:
-  `<feedPath>` → `Access-Control-Allow-Origin: <origin of brewGuide.url>`. The
-  file is never served, and no other path gets a CORS header.
+  `<feedPath>` → `Access-Control-Allow-Origin: <origin of brewGuide.url>`, which
+  overrides the platform default for that path. The file itself is never
+  served. The PR preview confirmed this, and also showed that Cloudflare Pages
+  already sends `Access-Control-Allow-Origin: *` on every other asset by
+  default, in production too. Changing that site-wide default is out of scope.
 - **No service worker change.** The guide fetches the feed from its own origin,
   outside Bean Book's service worker scope.
 

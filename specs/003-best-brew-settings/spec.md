@@ -49,7 +49,9 @@ connection (#133).
 - Q: How is cross-origin access granted? → A: With a Cloudflare Pages
   `_headers` file in the deployed directory, setting
   `Access-Control-Allow-Origin: https://v60.ravensberg.org` on the feed path
-  only. Nothing else gets a CORS header.
+  only. That overrides the platform default for the feed. This feature adds
+  no CORS header anywhere else; other paths keep Cloudflare Pages' default
+  headers, which already include `Access-Control-Allow-Origin: *`.
 - Q: What does Leaf Book get? → A: Nothing. Tea has no equivalent guide, so its
   config leaves the feature off: no summary, no feed, no `_headers` file.
 
@@ -94,8 +96,8 @@ only that file, to `https://v60.ravensberg.org`.
    `ratio`, `grinder`, `grindSetting`, `grindSize`.
 2. **Given** a best ratio outside 1:14–1:18, **Then** that entry omits `ratio`.
 3. **Given** the deployed site, **When** the guide requests the file from its
-   origin, **Then** the response allows that origin; other paths carry no CORS
-   header.
+   origin, **Then** the response allows exactly that origin. Other paths keep
+   the platform's default headers; this feature adds none.
 4. **Given** a tea build, **Then** `dist/tea` has no feed and no `_headers`.
 
 ### Edge Cases
@@ -123,8 +125,9 @@ only that file, to `https://v60.ravensberg.org`.
 - **FR-004**: Both renderers MUST show the same panel from the same item data.
 - **FR-005**: The feed MUST contain only values already shown on the site, with
   no reviewer identity. Optional keys are omitted rather than null.
-- **FR-006**: Cross-origin access MUST be limited to the configured origin and
-  the feed path. No wildcard.
+- **FR-006**: The feed's `Access-Control-Allow-Origin` MUST be exactly the
+  configured origin, with no wildcard. The feature MUST NOT add CORS headers to
+  any other path.
 - **FR-007**: Tests MUST cover ratio parsing, tie-breaking, missing values, the
   feed output and the tea opt-out.
 
