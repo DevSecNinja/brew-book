@@ -98,6 +98,45 @@ export function bestSettingsNote(item) {
   return rating == null ? null : `From the best-rated review that recorded them (${formatRating(rating)}).`;
 }
 
+/**
+ * The only place a brew-guide deep link is built (specs/004-brew-guide-links):
+ * `<brewGuide.url>/?ratio=1:N&bean=…&roaster=…`, with the query names from
+ * `brewGuide.params`. Null unless the item has a review brewed with one of
+ * `bestSettings.methods`. The ratio is the item's best one, and only when the
+ * guide accepts it; item text is only ever an encoded query value.
+ */
+export function brewGuideUrl(item, product) {
+  const guide = product?.brewGuide;
+  const config = product?.bestSettings;
+  if (!guide?.params || !config || !item) return null;
+  const brewed = (item.reviews ?? []).some((r) => config.methods.includes(r?.[config.methodField]));
+  if (!brewed) return null;
+
+  const { params } = guide;
+  const clip = (s) => Array.from(String(s)).slice(0, params.maxLength).join('').trim();
+  const url = new URL('/', guide.url);
+  const water = guideRatio(item.bestSettings?.values?.ratio, guide.ratio);
+  if (water != null) url.searchParams.set(params.ratio, formatRatio(water));
+  if (item.name) url.searchParams.set(params.name, clip(item.name));
+  if (item.maker) url.searchParams.set(params.maker, clip(item.maker));
+  return url.href;
+}
+
+/** Sites the footer points to: the sister site, then the brew guide if any. */
+export function relatedLinks(product) {
+  const guide = product?.brewGuide;
+  return [
+    product?.site?.relatedSite,
+    guide?.name ? { name: guide.name, url: guide.url } : null,
+  ].filter(Boolean);
+}
+
+/** The separator before the i-th of n names: "", ", " or " and ". */
+export function listSeparator(i, n) {
+  if (i === 0) return '';
+  return i === n - 1 ? ' and ' : ', ';
+}
+
 /** Initials for an avatar fallback. */
 export function initials(text) {
   return String(text ?? '?')

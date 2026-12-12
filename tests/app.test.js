@@ -15,3 +15,15 @@ describe.each([
     expect(link?.href).toBe(`${relatedProduct.site.url}/`);
   });
 });
+
+describe('brew-guide footer link', () => {
+  const visit = (product) => footer(null, 'dev', product).querySelectorAll('p')[1].textContent;
+
+  it('names the guide after the sister site for coffee only', () => {
+    expect(visit(coffee)).toBe('Also visit Leaf Book and V60 Brew Guide.');
+    expect(visit(tea)).toBe('Also visit Bean Book.');
+    const guide = [...footer(null, 'dev', coffee).querySelectorAll('a')]
+      .find((a) => a.textContent === 'V60 Brew Guide');
+    expect(guide.href).toBe('https://v60.ravensberg.org/');
+  });
+});

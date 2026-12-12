@@ -96,9 +96,13 @@ recorded settings, then the newest. The same data is published at
 [V60 Brew Guide](https://v60.ravensberg.org). A generated Cloudflare Pages
 `_headers` file sets that path's `Access-Control-Allow-Origin` to exactly
 `https://v60.ravensberg.org` (Cloudflare Pages otherwise sends `*` by default).
+Bean pages with a pour-over review also get a **Brew this on V60 ↗** button. It
+opens the guide with the bean's best ratio pre-set (only within 1:14–1:18) and
+the bean and roaster named, and every Bean Book footer links to the guide.
 Both are driven by `bestSettings` and `brewGuide` in
 `products/coffee.js`; Leaf Book declares neither. See
-[specs/003-best-brew-settings](./specs/003-best-brew-settings/spec.md).
+[specs/003-best-brew-settings](./specs/003-best-brew-settings/spec.md) and
+[specs/004-brew-guide-links](./specs/004-brew-guide-links/spec.md).
 
 ## Tech
 
