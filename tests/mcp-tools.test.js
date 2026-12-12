@@ -49,6 +49,13 @@ describe('getItem', () => {
     expect(() => getItem(beans, coffee, 'nope')).toThrow(/^not_found/);
     expect(() => getItem(beans, coffee, '../x')).toThrow(/^invalid_input/);
   });
+
+  it('finds the longest slugs the build can produce', () => {
+    const long = aggregate([review({ name: 'n'.repeat(200), maker: 'm'.repeat(200) })], coffee);
+    const { items } = searchItems(long, coffee, {});
+    expect(items[0].slug.length).toBe(401);
+    expect(getItem(long, coffee, items[0].slug).name).toHaveLength(200);
+  });
 });
 
 describe('getBestSettings', () => {
@@ -81,5 +88,8 @@ describe('listProducts', () => {
     expect(t).toMatchObject({ id: 'tea', name: 'Leaf Book', bestSettings: false, brewGuide: null });
     expect(c.reviewFields.find((f) => f.id === 'decaf').prefill).toBe(false);
     expect(c.reviewFields.find((f) => f.id === 'ratio').prefill).toBe(true);
+    // Required by the issue form even though the config doesn't require them.
+    expect(c.reviewFields.find((f) => f.id === 'roastType').required).toBe(true);
+    expect(c.reviewFields.find((f) => f.id === 'ratio').required).toBe(false);
   });
 });

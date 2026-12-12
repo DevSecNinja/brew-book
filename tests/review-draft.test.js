@@ -61,6 +61,14 @@ describe('buildReviewDraft', () => {
     expect(d.title).toBeNull();
   });
 
+  it('sanitizes in config order, whatever the key order', () => {
+    const origins = `${'A'.repeat(150)}, ${'B'.repeat(150)}`;
+    const first = params(draft({ origins, blend: 'Blend' }));
+    const last = params(draft({ blend: 'Blend', origins }));
+    expect(first.origin).toBe(origins);
+    expect(last.origin).toBe(origins);
+  });
+
   it('applies the product rules, e.g. no grinder for pre-ground coffee', () => {
     const d = draft({ grindSource: 'Pre-ground', grinder: 'K6', grindSetting: '100 clicks' });
     expect(params(d)).toEqual({ template: 'bean-review.yml', grind_source: 'Pre-ground' });

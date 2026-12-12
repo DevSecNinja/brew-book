@@ -56,11 +56,17 @@ core for all products, and the official MCP SDK justified and pinned. Builds on
   anything.
 - Q: Which reviewer details are returned? → A: Only what the site already shows:
   the GitHub login, the review's issue URL and the date. No avatars.
-- Q: What are the limits? → A: 4 MiB per fetched file, a 10 s timeout, 5,000
-  items, 1 MiB per tool result, 1–50 search results, and an 8,000-character
-  draft URL. Failures return MCP tool errors with a prefix: `invalid_input`,
-  `not_found`, `not_supported`, `invalid_data`, `upstream_error` or
-  `limit_exceeded`.
+- Q: What are the limits? → A: 4 MiB per fetched file, a 10 s timeout that
+  also covers reading the body, 5,000 items, 1,000 reviews per item, 1 MiB per
+  tool result, 1–50 search results, and an 8,000-character draft URL. Data over
+  a limit fails with `limit_exceeded`; it is never truncated into a partial
+  answer. Slugs are accepted up to the longest one the build can produce.
+  Failures return MCP tool errors with a prefix: `invalid_input`, `not_found`,
+  `not_supported`, `invalid_data`, `upstream_error` or `limit_exceeded`.
+- Q: In what order are draft fields cleaned? → A: In product-config order,
+  like `sanitizeReview()`, whatever order the caller sends them in. Some fields
+  depend on earlier ones (origins are split only for blends). `list_products`
+  marks a field required when either the config or the issue form requires it.
 
 ## User Scenarios & Testing _(mandatory)_
 

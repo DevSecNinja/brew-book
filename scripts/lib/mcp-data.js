@@ -51,23 +51,27 @@ async function readCapped(body, limit) {
 export async function fetchPublished(product, { fetchImpl = fetch, limits = LIMITS } = {}) {
   const url = dataUrl(product);
   if (!url.startsWith('https://')) throw new DataError('upstream_error', `Refusing non-HTTPS data URL ${url}.`);
-  let res;
+  const signal = AbortSignal.timeout(limits.timeoutMs);
+  // fetch() resolves on headers, so the body read must share the same handling.
   try {
-    res = await fetchImpl(url, {
+    const res = await fetchImpl(url, {
       redirect: 'error',
       credentials: 'omit',
       headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(limits.timeoutMs),
+      signal,
     });
+    if (!res.ok) throw new DataError('upstream_error', `${url} answered HTTP ${res.status}.`);
+    const declared = Number(res.headers?.get?.('content-length'));
+    if (declared > limits.bytes) throw new DataError('limit_exceeded', `Published data is larger than ${limits.bytes} bytes.`);
+    const text = res.body ? await readCapped(res.body, limits.bytes) : await res.text();
+    return { text, origin: url };
   } catch (err) {
-    if (err?.name === 'TimeoutError') throw new DataError('limit_exceeded', `Fetching ${url} took longer than ${limits.timeoutMs} ms.`);
+    if (err instanceof DataError) throw err;
+    if (err?.name === 'TimeoutError' || signal.aborted) {
+      throw new DataError('limit_exceeded', `Fetching ${url} took longer than ${limits.timeoutMs} ms.`);
+    }
     throw new DataError('upstream_error', `Could not fetch ${url} (${err?.message ?? err}).`);
   }
-  if (!res.ok) throw new DataError('upstream_error', `${url} answered HTTP ${res.status}.`);
-  const declared = Number(res.headers?.get?.('content-length'));
-  if (declared > limits.bytes) throw new DataError('limit_exceeded', `Published data is larger than ${limits.bytes} bytes.`);
-  const text = res.body ? await readCapped(res.body, limits.bytes) : await res.text();
-  return { text, origin: url };
 }
 
 /** Read `<dataDir>/<product.id>.json`, the repo's `data/` layout. */
@@ -155,8 +159,10 @@ export function rebuildItems(json, product, { limits = LIMITS } = {}) {
   const slugs = new Set();
   for (const published of data.items) {
     if (!published || typeof published !== 'object' || !Array.isArray(published.reviews)) continue;
+    if (published.reviews.length > limits.reviewsPerItem) {
+      throw new DataError('limit_exceeded', `A published item lists more than ${limits.reviewsPerItem} reviews.`);
+    }
     const reviews = published.reviews
-      .slice(0, limits.reviewsPerItem)
       .map((r) => resanitize(r, product))
       .filter(Boolean);
     const [item] = aggregate(reviews, product);

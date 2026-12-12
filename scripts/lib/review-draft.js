@@ -39,7 +39,15 @@ export function buildReviewDraft(product, form, input) {
   const review = {};
   const setBy = new Map();
 
-  for (const [key, value] of Object.entries(input ?? {})) {
+  // Sanitize in product-config order, like sanitizeReview(): some fields read
+  // earlier ones (e.g. origins split only when blend is "Blend").
+  const order = (key) => {
+    const i = product.fields.findIndex((f) => f.id === key);
+    return i === -1 ? Infinity : i;
+  };
+  const entries = Object.entries(input ?? {}).sort(([a], [b]) => order(a) - order(b));
+
+  for (const [key, value] of entries) {
     const field = fieldById(product, key);
     if (!field) {
       ignored.push({ field: key, reason: 'Not a review field of this product (see list_products).' });

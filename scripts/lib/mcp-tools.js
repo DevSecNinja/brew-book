@@ -51,8 +51,11 @@ function reviewView(review, product) {
   return out;
 }
 
+/** Longest slug the build can produce: 200-char maker + "-" + 200-char name, plus a "-N" suffix. */
+export const MAX_SLUG = 420;
+
 function findItem(items, slug) {
-  if (typeof slug !== 'string' || !/^[a-z0-9-]{1,200}$/.test(slug)) {
+  if (typeof slug !== 'string' || slug.length > MAX_SLUG || !/^[a-z0-9-]+$/.test(slug)) {
     throw new DataError('invalid_input', 'slug must be lowercase letters, digits and dashes (from search_items).');
   }
   const item = items.find((i) => i.slug === slug);
@@ -69,6 +72,7 @@ export function listProducts(products, forms) {
   return products.map((product) => {
     const form = forms.get(product.id);
     const formType = (label) => form?.fields.find((f) => f.label === label)?.type ?? null;
+    const formRequired = (label) => Boolean(form?.fields.find((f) => f.label === label)?.required);
     return {
       id: product.id,
       name: product.site.name,
@@ -81,7 +85,7 @@ export function listProducts(products, forms) {
         id: f.id,
         label: f.label,
         type: f.type,
-        required: Boolean(f.required),
+        required: Boolean(f.required) || formRequired(f.label),
         ...(f.options ? { options: f.options } : {}),
         prefill: formType(f.label) !== 'checkboxes',
       })),

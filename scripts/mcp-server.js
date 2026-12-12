@@ -18,7 +18,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { PRODUCTS, PRODUCT_IDS, getProduct } from '../products/index.js';
 import { loadItems, DataError } from './lib/mcp-data.js';
-import { listProducts, searchItems, getItem, getBestSettings, getStats } from './lib/mcp-tools.js';
+import { listProducts, searchItems, getItem, getBestSettings, getStats, MAX_SLUG } from './lib/mcp-tools.js';
 import { parseIssueForm } from './lib/issue-form.js';
 import { buildReviewDraft } from './lib/review-draft.js';
 
@@ -71,7 +71,7 @@ export function createServer({ dataDir = null, load = null, forms = readForms() 
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
   const outputSchema = { data: z.any(), source: z.any() };
   const product = z.enum(PRODUCT_IDS).describe(`Which site: ${products.map((p) => `${p.id} = ${p.site.name}`).join(', ')}.`);
-  const slug = z.string().max(200).describe('Item slug, as returned by search_items.');
+  const slug = z.string().max(MAX_SLUG).describe('Item slug, as returned by search_items.');
 
   const withData = (fn) => async (args) => {
     try {

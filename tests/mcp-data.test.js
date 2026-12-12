@@ -62,6 +62,8 @@ describe('rebuildItems', () => {
     expect(() => rebuildItems('{', coffee)).toThrow(/^invalid_data/);
     expect(() => rebuildItems({ items: {} }, coffee)).toThrow(/^invalid_data/);
     expect(() => rebuildItems({ items: [] }, coffee, { limits: { ...LIMITS, items: -1 } })).toThrow(/^limit_exceeded/);
+    const tooMany = { items: [{ slug: 'x', reviews: [review(), review({ id: 2 })] }] };
+    expect(() => rebuildItems(tooMany, coffee, { limits: { ...LIMITS, reviewsPerItem: 1 } })).toThrow(/^limit_exceeded/);
   });
 });
 
@@ -105,6 +107,22 @@ describe('fetchPublished', () => {
       .rejects.toThrow(/^limit_exceeded/);
     await expect(fetchPublished({ ...coffee, site: { ...coffee.site, url: 'http://coffee.ravensberg.org' } }))
       .rejects.toThrow(/^upstream_error: Refusing non-HTTPS/);
+  });
+
+  it('maps failures while streaming the body, not only before headers', async () => {
+    const failing = (err) => async () => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: (async function* chunks() {
+        yield Buffer.from('{');
+        throw err;
+      })(),
+    });
+    await expect(fetchPublished(coffee, { fetchImpl: failing(new TypeError('terminated')) }))
+      .rejects.toThrow(/^upstream_error: .*terminated/);
+    const timeout = Object.assign(new Error('aborted'), { name: 'TimeoutError' });
+    await expect(fetchPublished(coffee, { fetchImpl: failing(timeout) })).rejects.toThrow(/^limit_exceeded/);
   });
 });
 
