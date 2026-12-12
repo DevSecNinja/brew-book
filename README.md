@@ -92,7 +92,7 @@ Each Bean Book page shows a **Best V60 settings** panel when a published
 "V60 / Pour-over" review records a ratio or grind. The panel takes the whole
 recipe from the single best of those reviews: highest rating, then the most
 recorded settings, then the newest. The same data is published at
-[`/api/v60-beans.json`](https://coffee.ravensberg.org/api/v60-beans.json) for the
+`https://coffee.ravensberg.org/api/v60-beans.json` for the
 [V60 Brew Guide](https://v60.ravensberg.org). A generated Cloudflare Pages
 `_headers` file lets only `https://v60.ravensberg.org` read that one path
 cross-origin. Both are driven by `bestSettings` and `brewGuide` in
