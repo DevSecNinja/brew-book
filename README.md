@@ -95,7 +95,9 @@ recorded settings, then the newest. The same data is published at
 `https://coffee.ravensberg.org/api/v60-beans.json` for the
 [V60 Brew Guide](https://v60.ravensberg.org). A generated Cloudflare Pages
 `_headers` file sets that path's `Access-Control-Allow-Origin` to exactly
-`https://v60.ravensberg.org` (Cloudflare Pages otherwise sends `*` by default).
+`https://v60.ravensberg.org`. Both sites' `_headers` also remove Cloudflare
+Pages' default `Access-Control-Allow-Origin: *` from every other path, so
+nothing else is readable cross-origin.
 Bean pages with a pour-over review also get a **Brew this on V60 ↗** button. It
 opens the guide with the bean's best ratio pre-set (only within 1:14–1:18) and
 the bean and roaster named, and every Bean Book footer links to the guide.

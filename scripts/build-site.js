@@ -11,8 +11,10 @@
  *   styles.css, service-worker.js, src/**, icons/**
  *   src/product.config.js       verbatim copy of products/<product>.js
  *   data/items.json             the generated data, product-agnostic path
- *   <brewGuide.feedPath>, _headers   brew-guide feed + its CORS rule, only
- *                               when the product config declares `brewGuide`
+ *   _headers                    Cloudflare Pages headers: drops the default
+ *                               wildcard CORS site-wide (every product)
+ *   <brewGuide.feedPath>        brew-guide feed, readable cross-origin from the
+ *                               guide only, when the config declares `brewGuide`
  *
  * Each detail page returns 200 with a unique <title>, meta description,
  * canonical, Open Graph/Twitter tags, JSON-LD (Product + AggregateRating +
@@ -29,7 +31,7 @@ import {
   fmt, formatValuePer100g, bestSettingsRows, bestSettingsNote, brewGuideUrl, relatedLinks, listSeparator,
 } from '../src/text.js';
 import { itemTitle, itemDescription, itemPath } from '../src/seo.js';
-import { buildFeed, headersFile } from './lib/best-settings.js';
+import { buildFeed, headersFile, hasFeed } from './lib/best-settings.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -399,14 +401,13 @@ async function main() {
   await writeFile(join(dist, 'robots.txt'), robots(product), 'utf8');
   await writeFile(join(dist, 'sitemap.xml'), sitemap(items, product, lastmod), 'utf8');
 
-  // --- brew-guide feed (only for products that configure one) ---------------
-  const headers = headersFile(product);
-  if (headers) {
+  // --- response headers (every product) + brew-guide feed (if configured) ---
+  await writeFile(join(dist, '_headers'), headersFile(product), 'utf8');
+  if (hasFeed(product)) {
     const feedFile = join(dist, ...product.brewGuide.feedPath.split('/').filter(Boolean));
     await mkdir(dirname(feedFile), { recursive: true });
     const feed = buildFeed(items, product, data.generatedAt ?? null);
     await writeFile(feedFile, `${JSON.stringify(feed, null, 2)}\n`, 'utf8');
-    await writeFile(join(dist, '_headers'), headers, 'utf8');
   }
 
   for (const item of items) {

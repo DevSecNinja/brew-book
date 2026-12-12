@@ -49,11 +49,16 @@ connection (#133).
 - Q: How is cross-origin access granted? → A: With a Cloudflare Pages
   `_headers` file in the deployed directory, setting
   `Access-Control-Allow-Origin: https://v60.ravensberg.org` on the feed path
-  only. That overrides the platform default for the feed. This feature adds
-  no CORS header anywhere else; other paths keep Cloudflare Pages' default
-  headers, which already include `Access-Control-Allow-Origin: *`.
-- Q: What does Leaf Book get? → A: Nothing. Tea has no equivalent guide, so its
-  config leaves the feature off: no summary, no feed, no `_headers` file.
+  only.
+- Q: What about Cloudflare Pages' default `Access-Control-Allow-Origin: *` on
+  every other asset? → A: Removed on both sites (owner decision, 2026-12-12,
+  from review of #136). Every product's `_headers` starts with a `/*` rule
+  that detaches `Access-Control-Allow-Origin`. The feed rule comes after it,
+  because Pages applies rules in file order. The result: the feed allows
+  exactly the guide, and no other path sends a CORS header.
+- Q: What does Leaf Book get? → A: No summary and no feed, because tea has no
+  equivalent guide and its config leaves the feature off. It still gets a
+  `_headers` file with only the `/*` detach rule.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -85,8 +90,9 @@ The V60 Brew Guide (`https://v60.ravensberg.org`) fetches one static JSON file
 to offer Bean Book beans with their best settings.
 
 **Independent Test**: Build the coffee site; `dist/coffee/api/v60-beans.json`
-lists the summarized beans, and `dist/coffee/_headers` grants that file, and
-only that file, to `https://v60.ravensberg.org`.
+lists the summarized beans, and `dist/coffee/_headers` removes the default
+wildcard CORS everywhere and grants that file, and only that file, to
+`https://v60.ravensberg.org`.
 
 **Acceptance Scenarios**:
 
@@ -96,9 +102,10 @@ only that file, to `https://v60.ravensberg.org`.
    `ratio`, `grinder`, `grindSetting`, `grindSize`.
 2. **Given** a best ratio outside 1:14–1:18, **Then** that entry omits `ratio`.
 3. **Given** the deployed site, **When** the guide requests the file from its
-   origin, **Then** the response allows exactly that origin. Other paths keep
-   the platform's default headers; this feature adds none.
-4. **Given** a tea build, **Then** `dist/tea` has no feed and no `_headers`.
+   origin, **Then** the response allows exactly that origin, and other paths
+   (e.g. `/data/items.json`, `/`) send no `Access-Control-Allow-Origin` at all.
+4. **Given** a tea build, **Then** `dist/tea` has no feed, and its `_headers`
+   only detaches `Access-Control-Allow-Origin` site-wide.
 
 ### Edge Cases
 
@@ -126,10 +133,11 @@ only that file, to `https://v60.ravensberg.org`.
 - **FR-005**: The feed MUST contain only values already shown on the site, with
   no reviewer identity. Optional keys are omitted rather than null.
 - **FR-006**: The feed's `Access-Control-Allow-Origin` MUST be exactly the
-  configured origin, with no wildcard. The feature MUST NOT add CORS headers to
-  any other path.
+  configured origin. No `Access-Control-Allow-Origin` value may ever be a
+  wildcard, though path selectors such as `/*` may be. Every product's
+  `_headers` MUST remove the platform's default header from all other paths.
 - **FR-007**: Tests MUST cover ratio parsing, tie-breaking, missing values, the
-  feed output and the tea opt-out.
+  feed output, the `_headers` rules for both products and the tea opt-out.
 
 ## Success Criteria
 
