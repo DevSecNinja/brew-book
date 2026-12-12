@@ -4,7 +4,10 @@ Two "Untappd for X" sites built from **one shared core** in this repository:
 **Bean Book** (coffee, `coffee.ravensberg.org`) and **Leaf Book** (tea,
 `tea.ravensberg.org`). Both are static, offline-capable PWAs whose entire
 dataset is generated at build time from GitHub Issues. No backend, no database,
-and **zero runtime JS dependencies**.
+and **zero runtime JS dependencies** in the sites. The only `dependencies`
+(the pinned MCP SDK and `zod`) serve the local, read-only stdio MCP server in
+`scripts/mcp-server.js`, which re-sanitizes the published data with the build's
+own `sanitizeReview()`/`aggregate()` and never writes.
 
 ## Commands
 
@@ -20,6 +23,7 @@ npm run test:watch
 npx vitest run tests/sanitize.test.js            # single file
 npx vitest run tests/format.test.js -t "grind"   # single test by name
 node scripts/make-icons.js tea                   # regenerate tea PNG icons (rarely)
+npm run mcp -- --data-dir data                   # read-only stdio MCP server (specs/005-mcp-server)
 ```
 
 `npm run build` without `GITHUB_TOKEN` reads `data/<product>.sample.json`

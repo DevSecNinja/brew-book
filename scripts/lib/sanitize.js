@@ -228,8 +228,9 @@ export function resolveChoiceOther(raw, field) {
 /**
  * Sanitize one field value. `out` is the partially-built review, so fields that
  * depend on an earlier field (e.g. a list split only for blends) can read it.
+ * Exported for the MCP review draft, which cleans one field at a time.
  */
-function sanitizeField(field, raw, out) {
+export function sanitizeField(field, raw, out) {
   switch (field.type) {
     case 'text':
       return cleanText(raw[field.id], field.max ?? MAX_SHORT);

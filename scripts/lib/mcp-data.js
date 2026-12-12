@@ -1,0 +1,193 @@
+/**
+ * Load one product's published data for the MCP server and rebuild trusted
+ * items from it (specs/005-mcp-server).
+ *
+ * The fetched JSON is untrusted: only its reviews are used, each one is run
+ * through the build's own sanitizeReview(), and items are rebuilt with the
+ * build's aggregate(). Nothing else from the file (averages, facts, best
+ * settings) is trusted.
+ */
+
+import { readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { sanitizeReview, cleanText } from './sanitize.js';
+import { aggregate, slugify } from './aggregate.js';
+
+export const LIMITS = {
+  bytes: 4 * 1024 * 1024,
+  timeoutMs: 10_000,
+  items: 5000,
+  reviewsPerItem: 1000,
+};
+
+/** A failure with a stable prefix the server reports as a tool error. */
+export class DataError extends Error {
+  constructor(code, message) {
+    super(`${code}: ${message}`);
+    this.code = code;
+  }
+}
+
+/** Where a product's published data lives. */
+export function dataUrl(product) {
+  return new URL('/data/items.json', product.site.url).href;
+}
+
+async function readCapped(body, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of body) {
+    size += chunk.byteLength;
+    if (size > limit) throw new DataError('limit_exceeded', `Published data is larger than ${limit} bytes.`);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/**
+ * Fetch `<site.url>/data/items.json`: https only, no redirects, no
+ * credentials, bounded in time and size.
+ */
+export async function fetchPublished(product, { fetchImpl = fetch, limits = LIMITS } = {}) {
+  const url = dataUrl(product);
+  if (!url.startsWith('https://')) throw new DataError('upstream_error', `Refusing non-HTTPS data URL ${url}.`);
+  let res;
+  try {
+    res = await fetchImpl(url, {
+      redirect: 'error',
+      credentials: 'omit',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(limits.timeoutMs),
+    });
+  } catch (err) {
+    if (err?.name === 'TimeoutError') throw new DataError('limit_exceeded', `Fetching ${url} took longer than ${limits.timeoutMs} ms.`);
+    throw new DataError('upstream_error', `Could not fetch ${url} (${err?.message ?? err}).`);
+  }
+  if (!res.ok) throw new DataError('upstream_error', `${url} answered HTTP ${res.status}.`);
+  const declared = Number(res.headers?.get?.('content-length'));
+  if (declared > limits.bytes) throw new DataError('limit_exceeded', `Published data is larger than ${limits.bytes} bytes.`);
+  const text = res.body ? await readCapped(res.body, limits.bytes) : await res.text();
+  return { text, origin: url };
+}
+
+/** Read `<dataDir>/<product.id>.json`, the repo's `data/` layout. */
+export async function readLocal(product, dataDir, { limits = LIMITS } = {}) {
+  const file = join(dataDir, `${product.id}.json`);
+  let info;
+  try {
+    info = await stat(file);
+  } catch {
+    throw new DataError('upstream_error', `No data file at ${file}.`);
+  }
+  if (!info.isFile()) throw new DataError('upstream_error', `${file} is not a file.`);
+  if (info.size > limits.bytes) throw new DataError('limit_exceeded', `${file} is larger than ${limits.bytes} bytes.`);
+  return { text: await readFile(file, 'utf8'), origin: file };
+}
+
+/** A stored (sanitized) review mapped back to the raw shape sanitizeReview() reads. */
+function toRaw(stored, product) {
+  const raw = {
+    id: stored.id,
+    url: stored.url,
+    submittedAt: stored.submittedAt,
+    author: stored.author && typeof stored.author === 'object'
+      ? { login: stored.author.login, avatarUrl: stored.author.avatarUrl, profileUrl: stored.author.profileUrl }
+      : {},
+  };
+  for (const field of product.fields) {
+    const value = stored[field.id];
+    if (value == null) continue;
+    switch (field.type) {
+      case 'flag':
+        raw[field.id] = value === true;
+        break;
+      case 'checklist':
+        raw[field.id] = Array.isArray(value) ? value.filter((v) => typeof v === 'string') : [];
+        break;
+      case 'currency':
+        raw[field.id] = typeof value === 'object' ? value.code : value;
+        break;
+      case 'list':
+        // Lists are re-cleaned element by element after sanitizing.
+        break;
+      default:
+        raw[field.id] = typeof value === 'number' ? String(value) : value;
+    }
+    if (typeof raw[field.id] !== 'string' && !['flag', 'checklist', 'list'].includes(field.type)) {
+      delete raw[field.id];
+    }
+  }
+  return raw;
+}
+
+function resanitize(stored, product) {
+  if (!stored || typeof stored !== 'object') return null;
+  const review = sanitizeReview(toRaw(stored, product), product);
+  if (!review) return null;
+  for (const field of product.fields.filter((f) => f.type === 'list')) {
+    const values = Array.isArray(stored[field.id]) ? stored[field.id] : [];
+    review[field.id] = values.map((v) => cleanText(v)).filter(Boolean).slice(0, field.maxItems ?? 20);
+  }
+  return review;
+}
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Rebuild trusted items from untrusted published JSON.
+ * @returns {{generatedAt:string|null, buildId:string|null, items:object[]}}
+ */
+export function rebuildItems(json, product, { limits = LIMITS } = {}) {
+  let data;
+  try {
+    data = typeof json === 'string' ? JSON.parse(json) : json;
+  } catch {
+    throw new DataError('invalid_data', 'Published data is not valid JSON.');
+  }
+  if (!data || typeof data !== 'object' || !Array.isArray(data.items)) {
+    throw new DataError('invalid_data', 'Published data has no items array.');
+  }
+  if (data.items.length > limits.items) {
+    throw new DataError('limit_exceeded', `Published data lists more than ${limits.items} items.`);
+  }
+
+  const items = [];
+  const slugs = new Set();
+  for (const published of data.items) {
+    if (!published || typeof published !== 'object' || !Array.isArray(published.reviews)) continue;
+    const reviews = published.reviews
+      .slice(0, limits.reviewsPerItem)
+      .map((r) => resanitize(r, product))
+      .filter(Boolean);
+    const [item] = aggregate(reviews, product);
+    if (!item) continue;
+    const base = slugify(item.maker, item.name, product.terms.item);
+    const claimed = typeof published.slug === 'string' && SLUG.test(published.slug) ? published.slug : null;
+    if (claimed && (claimed === base || new RegExp(`^${base}-\\d+$`).test(claimed))) item.slug = claimed;
+    if (slugs.has(item.slug)) continue;
+    slugs.add(item.slug);
+    delete item.key;
+    items.push(item);
+  }
+
+  items.sort((a, b) => {
+    if (b.averageRating !== a.averageRating) return b.averageRating - a.averageRating;
+    if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
+    return a.name.localeCompare(b.name);
+  });
+
+  const meta = (v) => cleanText(typeof v === 'string' ? v : '', 100);
+  return { generatedAt: meta(data.generatedAt), buildId: meta(data.buildId), items };
+}
+
+/**
+ * Load one product's trusted items: from `dataDir` when given, else from the
+ * live site.
+ */
+export async function loadItems(product, { dataDir = null, fetchImpl = fetch, limits = LIMITS } = {}) {
+  const { text, origin } = dataDir
+    ? await readLocal(product, dataDir, { limits })
+    : await fetchPublished(product, { fetchImpl, limits });
+  const { generatedAt, buildId, items } = rebuildItems(text, product, { limits });
+  return { source: { origin, generatedAt, buildId, retrievedAt: new Date().toISOString() }, items };
+}
