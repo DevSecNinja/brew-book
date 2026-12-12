@@ -6,7 +6,7 @@ import { parseRoute, onRouteChange, interceptLinks } from './router.js';
 import { renderHome, emptyState } from './views/home.js';
 import { renderItem } from './views/item.js';
 import { itemTitle, itemDescription, itemPath } from './seo.js';
-import { newReviewUrl } from './text.js';
+import { newReviewUrl, relatedLinks, listSeparator } from './text.js';
 
 const THEMES = ['auto', 'light', 'dark'];
 
@@ -92,6 +92,7 @@ export function footer(data, buildId, product) {
         target: '_blank', rel: 'noopener', title: 'View this build’s commit', text: shortHash,
       })
     : el('code', { class: 'build', title: 'Build commit', text: shortHash });
+  const related = relatedLinks(product);
   return el('footer', { class: 'site-footer' },
     el('p', {},
       el('a', { href: repoUrl, target: '_blank', rel: 'noopener', text: `${product.site.name} on GitHub` }),
@@ -99,7 +100,10 @@ export function footer(data, buildId, product) {
     ),
     el('p', {},
       'Also visit ',
-      el('a', { href: product.site.relatedSite.url, text: product.site.relatedSite.name }),
+      related.flatMap((link, i) => [
+        listSeparator(i, related.length),
+        el('a', { href: link.url, text: link.name }),
+      ]),
       '.',
     ),
     el('p', { class: 'muted small' },

@@ -3,7 +3,7 @@
 import { el, clear, append, safeUrl } from '../components.js';
 import {
   starBar, formatRating, formatValuePer100g, formatDate, initials, factValue, fmt,
-  bestSettingsRows, bestSettingsNote,
+  bestSettingsRows, bestSettingsNote, brewGuideUrl,
 } from '../format.js';
 
 function factRow(label, value) {
@@ -106,6 +106,13 @@ export function renderItem(root, item, product) {
     ? el('a', { class: 'btn', href: safeUrl(facts.website), target: '_blank', rel: 'noopener', text: product.terms.websiteLink })
     : null;
 
+  const guideUrl = brewGuideUrl(item, product);
+  const brewLink = guideUrl
+    ? el('a', { class: 'btn brew-guide-link', href: safeUrl(guideUrl), target: '_blank', rel: 'noopener', text: product.brewGuide.linkLabel })
+    : null;
+
+  const actions = website || brewLink ? el('div', { class: 'panel-actions' }, website, brewLink) : null;
+
   const reviews = el('section', { class: 'reviews' },
     el('h2', { class: 'section-title', text: `Reviews (${item.reviewCount})` }),
     ...item.reviews.map((r) => reviewCard(r, product)),
@@ -115,7 +122,7 @@ export function renderItem(root, item, product) {
     root,
     back,
     header,
-    el('section', { class: 'panel' }, factList, website),
+    el('section', { class: 'panel' }, factList, actions),
     bestSettings,
     flavours,
     reviews,

@@ -197,6 +197,20 @@ describe('item view', () => {
     expect(main.querySelector('.best-settings')).toBeNull();
   });
 
+  it('links pour-over beans to the brew guide next to the website link', () => {
+    renderItem(main, sampleItem({
+      bestSettings: { reviewId: 1, rating: 4, values: { ratio: '1:16' } },
+    }), coffee);
+    const links = [...main.querySelectorAll('.panel-actions a')];
+    expect(links.map((a) => a.textContent)).toEqual(['Visit bean page ↗', 'Brew this on V60 ↗']);
+    expect(links[1].getAttribute('href'))
+      .toBe('https://v60.ravensberg.org/?ratio=1%3A16&bean=Test+Bean&roaster=Test+Roaster');
+    expect(links[1].getAttribute('rel')).toBe('noopener');
+
+    renderItem(main, sampleItem(), tea);
+    expect(main.querySelector('.brew-guide-link')).toBeNull();
+  });
+
   it('has no serious accessibility violations', async () => {
     renderItem(main, sampleItem({
       bestSettings: { reviewId: 1, rating: 4, values: { ratio: '1:16' } },

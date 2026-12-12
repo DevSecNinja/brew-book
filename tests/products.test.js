@@ -133,5 +133,9 @@ describe.each(products)('$id config', (product) => {
     expect(guide.url.startsWith('https://')).toBe(true);
     expect(FEED_PATH.test(guide.feedPath)).toBe(true);
     expect(guide.ratio.min).toBeLessThan(guide.ratio.max);
+    expect(guide.name).toBeTruthy();
+    expect(guide.linkLabel).toBeTruthy();
+    for (const key of ['ratio', 'name', 'maker']) expect(guide.params[key]).toMatch(/^[a-z]+$/);
+    expect(guide.params.maxLength).toBeGreaterThan(0);
   });
 });

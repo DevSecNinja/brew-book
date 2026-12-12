@@ -212,12 +212,17 @@ const coffee = {
   },
 
   /**
-   * The V60 Brew Guide reads `feedPath` (cross-origin, from the origin of
-   * `url` only) and accepts ratios within `ratio` (1:min–1:max).
+   * The V60 Brew Guide. Bean pages link to it ("Brew this on V60", deep link
+   * `?ratio=1:N&bean=…&roaster=…` with `params` as the query names), the
+   * footer links to it by `name`, and it reads `feedPath` cross-origin from
+   * the origin of `url` only. It accepts ratios within `ratio` (1:min–1:max).
    */
   brewGuide: {
+    name: 'V60 Brew Guide',
+    linkLabel: 'Brew this on V60 ↗',
     url: 'https://v60.ravensberg.org',
     ratio: { min: 14, max: 18 },
+    params: { ratio: 'ratio', name: 'bean', maker: 'roaster', maxLength: 80 },
     feedPath: '/api/v60-beans.json',
   },
 

@@ -141,15 +141,15 @@ link comments (specs/002-published-review-link).
 
 ## Presentation config
 
-| Key                          | Drives                                                                                          |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| `facts[]`                    | Ordered `<dl>` rows on the detail page. `{ special: 'valuePer100g' }` renders the derived value |
-| `badges[]`                   | Badges on a gallery card; a `flag` field renders its `label` when true                          |
-| `filters[]`                  | Home controls: `maker`, `enum`, `rating`, `price` (with `bands`), `flags`                       |
-| `reviewMeta(review, fmt)`    | The `·`-joined line under each review, shared by the SPA and the prerenderer                    |
-| `theme.light` / `theme.dark` | Generated into `dist/<product>/theme.css`                                                       |
-| `bestSettings`               | Optional "best settings" panel on the detail page (`title`, `methodField`, `methods`, `fields`) |
-| `brewGuide`                  | Optional feed at `feedPath` for an external brew guide, readable cross-origin from `url` only   |
+| Key                          | Drives                                                                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `facts[]`                    | Ordered `<dl>` rows on the detail page. `{ special: 'valuePer100g' }` renders the derived value                                                                                                                                 |
+| `badges[]`                   | Badges on a gallery card; a `flag` field renders its `label` when true                                                                                                                                                          |
+| `filters[]`                  | Home controls: `maker`, `enum`, `rating`, `price` (with `bands`), `flags`                                                                                                                                                       |
+| `reviewMeta(review, fmt)`    | The `·`-joined line under each review, shared by the SPA and the prerenderer                                                                                                                                                    |
+| `theme.light` / `theme.dark` | Generated into `dist/<product>/theme.css`                                                                                                                                                                                       |
+| `bestSettings`               | Optional "best settings" panel on the detail page (`title`, `methodField`, `methods`, `fields`)                                                                                                                                 |
+| `brewGuide`                  | Optional external brew guide: feed at `feedPath` (readable cross-origin from `url` only), footer link by `name`, and a `linkLabel` deep link per item via `brewGuideUrl()` (query names in `params`, ratio only within `ratio`) |
 
 Enum-valued facts and badges hide the `Unknown` placeholder; `flag` facts render
 as `Yes` and are hidden when false.
