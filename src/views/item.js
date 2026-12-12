@@ -3,6 +3,7 @@
 import { el, clear, append, safeUrl } from '../components.js';
 import {
   starBar, formatRating, formatValuePer100g, formatDate, initials, factValue, fmt,
+  bestSettingsRows, bestSettingsNote,
 } from '../format.js';
 
 function factRow(label, value) {
@@ -60,6 +61,15 @@ export function renderItem(root, item, product) {
   clear(root);
   const facts = item.facts ?? {};
 
+  const settingsRows = bestSettingsRows(item, product);
+  const bestSettings = settingsRows.length
+    ? el('section', { class: 'panel best-settings', 'aria-labelledby': 'best-settings-title' },
+        el('h2', { class: 'section-title', id: 'best-settings-title', text: product.bestSettings.title }),
+        el('dl', { class: 'facts' }, settingsRows.map((row) => factRow(row.label, row.value))),
+        el('p', { class: 'muted small', text: bestSettingsNote(item) }),
+      )
+    : null;
+
   const back = el('a', { class: 'back', href: '/', text: `← All ${product.terms.items}` });
 
   const header = el('section', { class: 'bean-header' },
@@ -106,6 +116,7 @@ export function renderItem(root, item, product) {
     back,
     header,
     el('section', { class: 'panel' }, factList, website),
+    bestSettings,
     flavours,
     reviews,
   );

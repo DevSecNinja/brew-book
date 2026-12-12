@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PRODUCTS, getProduct, productForLabel } from '../products/index.js';
 import { fieldByRole } from '../scripts/lib/sanitize.js';
+import { FEED_PATH } from '../scripts/lib/best-settings.js';
 
 const products = Object.values(PRODUCTS);
 
@@ -111,5 +112,26 @@ describe.each(products)('$id config', (product) => {
   it('has a palette with matching light and dark keys', () => {
     expect(Object.keys(product.theme.light).sort())
       .toEqual(Object.keys(product.theme.dark).sort());
+  });
+
+  it('only configures best settings and a brew guide over real review fields', () => {
+    const config = product.bestSettings;
+    if (product.brewGuide) expect(config, 'brewGuide needs bestSettings').toBeTruthy();
+    if (!config) return;
+    const method = product.fields.find((f) => f.id === config.methodField);
+    expect(method?.type).toBe('enum');
+    for (const m of config.methods) expect(method.options).toContain(m);
+    for (const { field, label } of config.fields) {
+      const def = product.fields.find((f) => f.id === field);
+      expect(def, `recipe field "${field}" is not a field`).toBeTruthy();
+      expect(def.scope, `recipe field "${field}" is item-scoped`).not.toBe('item');
+      expect(label).toBeTruthy();
+    }
+    const guide = product.brewGuide;
+    if (!guide) return;
+    expect(new URL(guide.url).origin).toBe(guide.url);
+    expect(guide.url.startsWith('https://')).toBe(true);
+    expect(FEED_PATH.test(guide.feedPath)).toBe(true);
+    expect(guide.ratio.min).toBeLessThan(guide.ratio.max);
   });
 });

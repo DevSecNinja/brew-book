@@ -196,6 +196,32 @@ const coffee = {
   ],
 
   /**
+   * The "Best V60 settings" panel on a bean page: the recipe from the single
+   * best-rated pour-over review (rule in specs/003-best-brew-settings).
+   */
+  bestSettings: {
+    title: 'Best V60 settings',
+    methodField: 'brewMethod',
+    methods: ['V60 / Pour-over'],
+    fields: [
+      { field: 'ratio', label: 'Ratio' },
+      { field: 'grinder', label: 'Grinder' },
+      { field: 'grindSetting', label: 'Grind setting' },
+      { field: 'grindSize', label: 'Grind size' },
+    ],
+  },
+
+  /**
+   * The V60 Brew Guide reads `feedPath` (cross-origin, from the origin of
+   * `url` only) and accepts ratios within `ratio` (1:min–1:max).
+   */
+  brewGuide: {
+    url: 'https://v60.ravensberg.org',
+    ratio: { min: 14, max: 18 },
+    feedPath: '/api/v60-beans.json',
+  },
+
+  /**
    * Coffee-specific clean-up after the generic sanitizer has run.
    * Pre-ground coffee was never ground by the reviewer, so a grinder or setting
    * they typed anyway is contradictory and gets dropped.
