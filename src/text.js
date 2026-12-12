@@ -117,8 +117,13 @@ export function brewGuideUrl(item, product) {
   const url = new URL('/', guide.url);
   const water = guideRatio(item.bestSettings?.values?.ratio, guide.ratio);
   if (water != null) url.searchParams.set(params.ratio, formatRatio(water));
-  if (item.name) url.searchParams.set(params.name, clip(item.name));
-  if (item.maker) url.searchParams.set(params.maker, clip(item.maker));
+  const name = item.name ? clip(item.name) : '';
+  // The guide ignores the maker unless the name is present too.
+  if (name) {
+    url.searchParams.set(params.name, name);
+    const maker = item.maker ? clip(item.maker) : '';
+    if (maker) url.searchParams.set(params.maker, maker);
+  }
   return url.href;
 }
 

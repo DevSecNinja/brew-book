@@ -34,6 +34,11 @@ describe('brewGuideUrl', () => {
     expect(brewGuideUrl(espresso, coffee)).toBeNull();
   });
 
+  it('sends the roaster only together with the bean name', () => {
+    const url = new URL(brewGuideUrl(bean({ name: '' }), coffee));
+    expect(url.search).toBe('?ratio=1%3A16');
+  });
+
   it('keeps hostile or long names inside encoded query values', () => {
     const url = new URL(brewGuideUrl(bean({ name: '../x?ratio=1:2&a=b#frag', maker: 'é'.repeat(100) }), coffee));
     expect(url.origin + url.pathname).toBe('https://v60.ravensberg.org/');

@@ -23,7 +23,11 @@ specs/003-best-brew-settings (#134).
   at most one decimal and a `.` separator. The guide ignores invalid values
   instead of clamping them, so an invalid ratio is never sent. `bean` and
   `roaster` are plain context text, which the guide caps at 80 characters.
-  `water` and `coffee` are never sent.
+  The guide ignores `roaster` without `bean`, so `roaster` is only sent
+  together with `bean`. `water` and `coffee` are never sent. The contract is
+  final in DevSecNinja/v60-brew-guide#289 (its
+  `specs/002-bean-book-deep-links/contracts/recipe-link.md`). Until that PR is
+  live, the guide ignores `bean` and `roaster` and still applies `ratio`.
 - Q: Which ratio is pre-set? → A: The ratio from the bean's best settings
   (feature 003), if it is within 1:14–1:18. Otherwise the link has no
   `ratio`, and the guide uses its default.
