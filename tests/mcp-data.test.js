@@ -58,6 +58,23 @@ describe('rebuildItems', () => {
     expect(rebuildItems({ items: [{ slug: 'wakuli-guji-x', reviews: [r] }] }, coffee).items[0].slug).toBe('wakuli-guji');
   });
 
+  it('splits an item that mixes identities instead of dropping reviews', () => {
+    const mixed = {
+      items: [{
+        slug: 'wakuli-guji',
+        reviews: [
+          review({ id: 1, name: 'Guji', maker: 'Wakuli', rating: 4 }),
+          review({ id: 2, name: 'Parade', maker: 'Wakuli', rating: 2 }),
+        ],
+      }],
+    };
+    const { items } = rebuildItems(mixed, coffee);
+    expect(items.map((i) => [i.slug, i.reviewCount, i.averageRating])).toEqual([
+      ['wakuli-guji', 1, 4],
+      ['wakuli-parade', 1, 2],
+    ]);
+  });
+
   it('rejects data that is not an items file', () => {
     expect(() => rebuildItems('{', coffee)).toThrow(/^invalid_data/);
     expect(() => rebuildItems({ items: {} }, coffee)).toThrow(/^invalid_data/);

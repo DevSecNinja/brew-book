@@ -155,26 +155,52 @@ export function rebuildItems(json, product, { limits = LIMITS } = {}) {
     throw new DataError('limit_exceeded', `Published data lists more than ${limits.items} items.`);
   }
 
-  const items = [];
-  const slugs = new Set();
+  // Pool every review and aggregate once, as the build does: an item that
+  // mixes identities is split rather than truncated, and a review listed twice
+  // (same issue number) counts once.
+  const reviews = [];
+  const claims = new Map();
+  const seen = new Set();
   for (const published of data.items) {
     if (!published || typeof published !== 'object' || !Array.isArray(published.reviews)) continue;
     if (published.reviews.length > limits.reviewsPerItem) {
       throw new DataError('limit_exceeded', `A published item lists more than ${limits.reviewsPerItem} reviews.`);
     }
-    const reviews = published.reviews
-      .map((r) => resanitize(r, product))
-      .filter(Boolean);
-    const [item] = aggregate(reviews, product);
-    if (!item) continue;
-    const base = slugify(item.maker, item.name, product.terms.item);
     const claimed = typeof published.slug === 'string' && SLUG.test(published.slug) ? published.slug : null;
-    if (claimed && (claimed === base || new RegExp(`^${base}-\\d+$`).test(claimed))) item.slug = claimed;
-    if (slugs.has(item.slug)) continue;
-    slugs.add(item.slug);
-    delete item.key;
-    items.push(item);
+    for (const stored of published.reviews) {
+      const review = resanitize(stored, product);
+      if (!review) continue;
+      if (review.id != null) {
+        if (seen.has(review.id)) continue;
+        seen.add(review.id);
+      }
+      reviews.push(review);
+      if (claimed) claims.set(review, claimed);
+    }
   }
+  const items = aggregate(reviews, product);
+
+  // Keep a published slug only when it is this item's own slug or a "-N" duplicate of it.
+  const used = new Set();
+  const unclaimed = [];
+  for (const item of items) {
+    const base = slugify(item.maker, item.name, product.terms.item);
+    const fits = (s) => s === base || (s.startsWith(`${base}-`) && /^\d+$/.test(s.slice(base.length + 1)));
+    const claim = item.reviews.map((r) => claims.get(r)).find((s) => s && fits(s) && !used.has(s));
+    if (claim) {
+      item.slug = claim;
+      used.add(claim);
+    } else {
+      unclaimed.push(item);
+    }
+  }
+  for (const item of unclaimed) {
+    let slug = item.slug;
+    for (let n = 2; used.has(slug); n += 1) slug = `${item.slug}-${n}`;
+    item.slug = slug;
+    used.add(slug);
+  }
+  for (const item of items) delete item.key;
 
   items.sort((a, b) => {
     if (b.averageRating !== a.averageRating) return b.averageRating - a.averageRating;

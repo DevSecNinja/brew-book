@@ -31,9 +31,11 @@ core for all products, and the official MCP SDK justified and pinned. Builds on
   URL or path.
 - Q: How is fetched JSON treated? → A: As untrusted input. Only the reviews are
   taken from it. Each one is re-sanitized against the product config by the
-  same `sanitizeReview()` the build uses, then the items are rebuilt with the
-  build's `aggregate()`. Averages, facts, value per 100 g and best settings are
-  therefore recomputed, never trusted. The published slug is kept only when it
+  same `sanitizeReview()` the build uses. All of them are then pooled, with
+  duplicate issue numbers dropped, and rebuilt in one pass with the build's
+  `aggregate()`. An item that mixes identities is therefore split, not
+  truncated, and averages, facts, value per 100 g and best settings are
+  recomputed rather than trusted. The published slug is kept only when it
   matches the recomputed one (or its `-N` duplicate suffix).
 - Q: What does "best V60 settings" return? → A: The feature-003 summary
   (`pickBestSettings`), with the feature-004 deep link (`brewGuideUrl`).
