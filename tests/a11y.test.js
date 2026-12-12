@@ -176,8 +176,31 @@ describe('item view', () => {
     expect(main.querySelector('.back').textContent).toContain('All teas');
   });
 
-  it('has no serious accessibility violations', async () => {
+  it('shows the best V60 settings panel only when the item has them (XSS-safe)', () => {
+    const item = sampleItem({
+      bestSettings: {
+        reviewId: 1, rating: 4.25,
+        values: { ratio: '1:16', grinder: '<b>K6</b>', grindSize: 'Medium' },
+      },
+    });
+    renderItem(main, item, coffee);
+    const panel = main.querySelector('.best-settings');
+    expect(panel.querySelector('h2').textContent).toBe('Best V60 settings');
+    expect([...panel.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Ratio', 'Grinder', 'Grind size']);
+    expect(panel.textContent).toContain('1:16');
+    expect(panel.textContent).toContain('(4.25)');
+    expect(panel.querySelector('b')).toBeNull();
+
     renderItem(main, sampleItem(), coffee);
+    expect(main.querySelector('.best-settings')).toBeNull();
+    renderItem(main, item, tea);
+    expect(main.querySelector('.best-settings')).toBeNull();
+  });
+
+  it('has no serious accessibility violations', async () => {
+    renderItem(main, sampleItem({
+      bestSettings: { reviewId: 1, rating: 4, values: { ratio: '1:16' } },
+    }), coffee);
     expect(await noSeriousViolations(main)).toEqual([]);
   });
 });

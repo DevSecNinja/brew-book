@@ -109,6 +109,14 @@ by one reviewer, not the item itself. Two people can prepare the same item very
 differently, so these never merge into `facts`; they render on the individual
 review card via the product's `reviewMeta()`.
 
+**Best settings** (`bestSettings` in the config, coffee only): `item.bestSettings`
+is `{ reviewId, rating, values }` with the recipe of the single best review
+brewed with one of `bestSettings.methods`, or `null` when no such review records
+any recipe field. Ranking is rating, then number of recorded fields, then
+recency, then issue number. Values are copied whole from that one review, with
+ratios normalized to `1:N` (`Unknown` counts as missing). The key is absent for
+products without `bestSettings`. See specs/003-best-brew-settings.
+
 ## data/<product>.json (build artifact)
 
 Copied to `dist/<product>/data/items.json` — a product-agnostic path, so the
@@ -140,6 +148,39 @@ link comments (specs/002-published-review-link).
 | `filters[]`                  | Home controls: `maker`, `enum`, `rating`, `price` (with `bands`), `flags`                       |
 | `reviewMeta(review, fmt)`    | The `·`-joined line under each review, shared by the SPA and the prerenderer                    |
 | `theme.light` / `theme.dark` | Generated into `dist/<product>/theme.css`                                                       |
+| `bestSettings`               | Optional "best settings" panel on the detail page (`title`, `methodField`, `methods`, `fields`) |
+| `brewGuide`                  | Optional feed at `feedPath` for an external brew guide, readable cross-origin from `url` only   |
 
 Enum-valued facts and badges hide the `Unknown` placeholder; `flag` facts render
 as `Yes` and are hidden when false.
+
+## Brew-guide feed (`dist/<product><brewGuide.feedPath>`)
+
+Built from the item data when the product declares `brewGuide`, together with a
+Cloudflare Pages `_headers` rule that sets `Access-Control-Allow-Origin` to the
+origin of `brewGuide.url` for that path only. For coffee this is
+`https://coffee.ravensberg.org/api/v60-beans.json`:
+
+```json
+{
+  "version": 1,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "beans": [{
+    "slug": "wakuli-de-parade-x-wakuli-blend",
+    "name": "De Parade x Wakuli Blend",
+    "roaster": "Wakuli",
+    "rating": 3.5,
+    "ratio": 16,
+    "grinder": "Kingrinder K6",
+    "grindSetting": "100 clicks",
+    "grindSize": "Medium",
+    "url": "https://coffee.ravensberg.org/bean/wakuli-de-parade-x-wakuli-blend/"
+  }]
+}
+```
+
+The list key is `terms.items` and the maker key is `terms.maker`. `rating` is
+the item's average. The recipe keys are the `bestSettings.fields` ids, and each
+is omitted when missing. `ratio` is grams of water per gram, included only
+within `brewGuide.ratio` (1:14–1:18 for coffee). Only items with best settings
+are listed.

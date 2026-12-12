@@ -86,6 +86,19 @@ individual review, and both renderers build the page from `facts`, `badges`,
 `filters` and `reviewMeta()`. **Adding a product means adding a config, an issue
 form and an icon set — not touching the shared core.**
 
+## Best V60 settings and the brew-guide feed
+
+Each Bean Book page shows a **Best V60 settings** panel when a published
+"V60 / Pour-over" review records a ratio or grind. The panel takes the whole
+recipe from the single best of those reviews: highest rating, then the most
+recorded settings, then the newest. The same data is published at
+[`/api/v60-beans.json`](https://coffee.ravensberg.org/api/v60-beans.json) for the
+[V60 Brew Guide](https://v60.ravensberg.org). A generated Cloudflare Pages
+`_headers` file lets only `https://v60.ravensberg.org` read that one path
+cross-origin. Both are driven by `bestSettings` and `brewGuide` in
+`products/coffee.js`; Leaf Book declares neither. See
+[specs/003-best-brew-settings](./specs/003-best-brew-settings/spec.md).
+
 ## Tech
 
 - Vanilla HTML + CSS + ES modules. **Zero runtime dependencies.**
@@ -158,7 +171,7 @@ never runs against the GitHub API.
 ```text
 products/       # per-product config: identity, palette, field schema, display
 src/            # shared frontend ES modules (views, router, safe DOM helpers)
-scripts/        # build-data.js, build-site.js, notify-published.js + pure lib/ (parse, sanitize, aggregate, review-link)
+scripts/        # build-data.js, build-site.js, notify-published.js + pure lib/ (parse, sanitize, aggregate, best-settings, review-link)
 data/           # generated <product>.json + raw-issue sample fixtures
 assets/icons/   # per-product PWA icons
 styles.css      # shared structural CSS (palette is generated per product)

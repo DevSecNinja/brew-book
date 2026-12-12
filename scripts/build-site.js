@@ -11,6 +11,8 @@
  *   styles.css, service-worker.js, src/**, icons/**
  *   src/product.config.js       verbatim copy of products/<product>.js
  *   data/items.json             the generated data, product-agnostic path
+ *   <brewGuide.feedPath>, _headers   brew-guide feed + its CORS rule, only
+ *                               when the product config declares `brewGuide`
  *
  * Each detail page returns 200 with a unique <title>, meta description,
  * canonical, Open Graph/Twitter tags, JSON-LD (Product + AggregateRating +
@@ -23,8 +25,9 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { getProduct, PRODUCT_IDS } from '../products/index.js';
-import { fmt, formatValuePer100g } from '../src/text.js';
+import { fmt, formatValuePer100g, bestSettingsRows, bestSettingsNote } from '../src/text.js';
 import { itemTitle, itemDescription, itemPath } from '../src/seo.js';
+import { buildFeed, headersFile } from './lib/best-settings.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -228,6 +231,11 @@ function itemPage(item, product) {
     ? `<div class="flavour-block"><h2 class="section-title">Flavour profile</h2><div class="tags">${item.flavours.map((f) => `<span class="tag">${esc(f)}</span>`).join('')}</div></div>`
     : '';
 
+  const settingsRows = bestSettingsRows(item, product);
+  const settingsBlock = settingsRows.length
+    ? `<section class="panel best-settings" aria-labelledby="best-settings-title"><h2 class="section-title" id="best-settings-title">${esc(product.bestSettings.title)}</h2><dl class="facts">${settingsRows.map((row) => factRow(row.label, row.value)).join('')}</dl><p class="muted small">${esc(bestSettingsNote(item))}</p></section>`
+    : '';
+
   const body = `    <div id="app" class="app">
       <header class="site-header">
         <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">${product.site.mark}</span><span class="brand-name">${esc(product.site.name)}</span></a>
@@ -240,6 +248,7 @@ function itemPage(item, product) {
           <div class="bean-score"><span class="rating-badge big">${rating2(item.averageRating)}</span><span class="muted">${item.reviewCount} review${item.reviewCount === 1 ? '' : 's'}</span></div>
         </section>
         <section class="panel"><dl class="facts">${factList}</dl>${facts.website ? `<a class="btn" href="${esc(facts.website)}" target="_blank" rel="noopener">${esc(product.terms.websiteLink)}</a>` : ''}</section>
+        ${settingsBlock}
         ${flavourBlock}
         <section class="reviews"><h2 class="section-title">Reviews (${item.reviewCount})</h2>${item.reviews.map((r) => reviewHtml(r, product)).join('')}</section>
       </main>
@@ -375,6 +384,16 @@ async function main() {
   await writeFile(join(dist, 'theme.css'), themeCss(product), 'utf8');
   await writeFile(join(dist, 'robots.txt'), robots(product), 'utf8');
   await writeFile(join(dist, 'sitemap.xml'), sitemap(items, product, lastmod), 'utf8');
+
+  // --- brew-guide feed (only for products that configure one) ---------------
+  const headers = headersFile(product);
+  if (headers) {
+    const feedFile = join(dist, ...product.brewGuide.feedPath.split('/').filter(Boolean));
+    await mkdir(dirname(feedFile), { recursive: true });
+    const feed = buildFeed(items, product, data.generatedAt ?? null);
+    await writeFile(feedFile, `${JSON.stringify(feed, null, 2)}\n`, 'utf8');
+    await writeFile(join(dist, '_headers'), headers, 'utf8');
+  }
 
   for (const item of items) {
     const dir = join(dist, product.terms.routeBase, item.slug);

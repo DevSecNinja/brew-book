@@ -12,6 +12,7 @@
  */
 
 import { fieldByRole } from './sanitize.js';
+import { pickBestSettings } from './best-settings.js';
 
 /** Normalize a string for identity matching (not for display). */
 export function normalize(str) {
@@ -147,6 +148,8 @@ export function aggregate(reviews, product) {
         : null,
       facts: mergeFacts(sorted, factFields),
       flavours,
+      // Only for products that configure it, so other products' data is unchanged.
+      ...(product.bestSettings ? { bestSettings: pickBestSettings(sorted, product) } : {}),
       reviews: sorted,
     });
   }
