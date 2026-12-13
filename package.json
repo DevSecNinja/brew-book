@@ -12,12 +12,17 @@
     "start:coffee": "npm run build:coffee && node scripts/serve.js coffee",
     "start:tea": "npm run build:tea && node scripts/serve.js tea",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "mcp": "node scripts/mcp-server.js"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.12",
     "axe-core": "4.14.1",
     "jsdom": "29.1.1",
     "vitest": "4.1.12"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
   }
 }

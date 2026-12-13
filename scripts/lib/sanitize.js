@@ -228,8 +228,9 @@ export function resolveChoiceOther(raw, field) {
 /**
  * Sanitize one field value. `out` is the partially-built review, so fields that
  * depend on an earlier field (e.g. a list split only for blends) can read it.
+ * Exported for the MCP review draft, which cleans one field at a time.
  */
-function sanitizeField(field, raw, out) {
+export function sanitizeField(field, raw, out) {
   switch (field.type) {
     case 'text':
       return cleanText(raw[field.id], field.max ?? MAX_SHORT);
@@ -305,6 +306,34 @@ export function sanitizeReview(raw, product) {
   }
 
   return product.postProcess ? product.postProcess(review) : review;
+}
+
+/**
+ * A number as plain decimal text ("0.0000001", never "1e-7"), so it survives
+ * the text parsers above. Uses JS's shortest round-trip digits.
+ */
+export function plainNumber(n) {
+  const s = String(n);
+  const m = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/i.exec(s);
+  if (!m) return s;
+  const [, sign, int, frac = '', exp] = m;
+  const digits = int + frac;
+  const point = int.length + Number(exp);
+  if (point <= 0) return `${sign}0.${'0'.repeat(-point)}${digits}`;
+  if (point >= digits.length) return `${sign}${digits}${'0'.repeat(point - digits.length)}`;
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
+}
+
+/**
+ * A typed numeric value checked against a `rating` / `number` field's bounds
+ * before it reaches the text parsers (which ignore a leading "-"). Returns the
+ * plain decimal text, or null when it is out of range.
+ */
+export function numericInput(field, value) {
+  const n = typeof value === 'number' ? value : Number(String(value).trim().replace(',', '.'));
+  if (!Number.isFinite(n)) return null;
+  const [min, max] = field.type === 'rating' ? [1, 5] : [field.min ?? 0, field.max ?? Infinity];
+  return n < min || n > max ? null : plainNumber(n);
 }
 
 /** Look up a field definition by id or by role. */

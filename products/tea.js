@@ -135,7 +135,7 @@ const tea = {
     { id: 'organic', label: 'Organic', type: 'flag', scope: 'item' },
     { id: 'harvest', label: 'Harvest', type: 'enum', options: HARVESTS, scope: 'item' },
     { id: 'harvestYear', label: 'Harvest year', type: 'number', integer: true, min: 1900, max: 2200, scope: 'item' },
-    { id: 'origins', label: 'Origin', type: 'list', scope: 'item', splitWhen: { field: 'blend', equals: 'Blend' } },
+    { id: 'origins', label: 'Origin', type: 'list', role: 'origin', scope: 'item', splitWhen: { field: 'blend', equals: 'Blend' } },
     { id: 'oxidation', label: 'Oxidation / processing', type: 'enum', options: OXIDATIONS, scope: 'item' },
     { id: 'cultivar', label: 'Cultivar', type: 'text', scope: 'item' },
     { id: 'ingredients', label: 'Ingredients', type: 'longtext', max: 500, scope: 'item' },

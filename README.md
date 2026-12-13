@@ -106,9 +106,80 @@ Both are driven by `bestSettings` and `brewGuide` in
 [specs/003-best-brew-settings](./specs/003-best-brew-settings/spec.md) and
 [specs/004-brew-guide-links](./specs/004-brew-guide-links/spec.md).
 
+## MCP server (read-only)
+
+`scripts/mcp-server.js` is a local **stdio** MCP server, so agents in Copilot
+CLI, VS Code and other MCP clients can answer questions like "what ratio did I
+use for this bean?" or "which teas did I rate highest?". It reads each site's
+published `data/items.json` over HTTPS. It needs no token, opens no port and
+writes nothing; there is no hosted endpoint. The fetched JSON is treated as
+untrusted: every review goes through the build's sanitizer again, and the
+items are rebuilt with the build's aggregator. See
+[specs/005-mcp-server](./specs/005-mcp-server/spec.md).
+
+```bash
+npm ci                                   # installs the pinned MCP SDK
+node scripts/mcp-server.js --help
+node scripts/mcp-server.js --data-dir data   # offline: read data/<product>.json
+```
+
+| Tool                | Inputs                                                                          | Returns                                                                     |
+| ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `list_products`     | —                                                                               | Sites, vocabulary, and the review fields `draft_review` accepts             |
+| `search_items`      | `product`, optional `query`, `maker`, `origin`, `flavour`, `minRating`, `limit` | Matching items, best rated first                                            |
+| `get_item`          | `product`, `slug`                                                               | Facts, flavours, value per 100 g, best settings and every review            |
+| `get_best_settings` | `product`, optional `slug`                                                      | The best V60 recipe and its brew-guide link (`not_supported` for Leaf Book) |
+| `get_stats`         | `product`, optional `limit`                                                     | Counts, top rated, newest reviews, cheapest per 100 g                       |
+| `draft_review`      | `product`, `fields` keyed by review field id                                    | A pre-filled review form link. Nothing is submitted                         |
+
+`product` is `coffee` or `tea`. Every result carries `source` (data URL,
+`generatedAt`, `buildId`). Failures are MCP tool errors with a prefix:
+`invalid_input`, `not_found`, `not_supported`, `invalid_data`,
+`upstream_error`, `limit_exceeded` or `internal_error`. The one exception is
+input that breaks a tool's declared schema (an unknown `product`, or a
+`limit` out of range). The MCP SDK rejects that before the tool runs, as an
+error starting `MCP error -32602: Input validation error:`. Review text is
+user-submitted content; the server tells agents to treat it as data.
+
+**Copilot CLI**: add the server to `~/.copilot/mcp-config.json`, or run
+`copilot mcp add`:
+
+```json
+{
+  "mcpServers": {
+    "brew-book": {
+      "type": "local",
+      "command": "node",
+      "args": ["/absolute/path/to/brew-book/scripts/mcp-server.js"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+**VS Code**: add it to `.vscode/mcp.json` in this repository, or to your user
+MCP configuration with an absolute path:
+
+```json
+{
+  "servers": {
+    "brew-book": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/scripts/mcp-server.js"]
+    }
+  }
+}
+```
+
+GUI clients may not inherit your shell's `PATH`; use the absolute path to
+`node` if `node` isn't found. Run `npm ci` in the checkout first.
+
 ## Tech
 
-- Vanilla HTML + CSS + ES modules. **Zero runtime dependencies.**
+- Vanilla HTML + CSS + ES modules. **Zero runtime dependencies** in the sites.
+  The only `dependencies` are the official MCP SDK and its schema library
+  (`zod`), pinned exactly, for the local MCP server.
 - Offline **PWA** per site: web manifest + service worker (network-first for
   HTML/data, cache-first for assets, `BUILD_ID` cache-busting; commit hash shown
   in the footer).

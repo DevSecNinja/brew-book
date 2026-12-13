@@ -133,7 +133,7 @@ const coffee = {
     { id: 'decaf', label: 'Decaffeinated', type: 'flag', scope: 'item' },
     { id: 'organic', label: 'Organic', type: 'flag', scope: 'item' },
     { id: 'roastDate', label: 'Roast date', type: 'date', scope: 'item' },
-    { id: 'origins', label: 'Origin', type: 'list', scope: 'item', splitWhen: { field: 'blend', equals: 'Blend' } },
+    { id: 'origins', label: 'Origin', type: 'list', role: 'origin', scope: 'item', splitWhen: { field: 'blend', equals: 'Blend' } },
     { id: 'process', label: 'Process', type: 'enum', options: PROCESSES, scope: 'item' },
     { id: 'species', label: 'Species', type: 'enum', options: SPECIES, scope: 'item' },
     { id: 'variety', label: 'Variety / cultivar', type: 'text', scope: 'item' },
