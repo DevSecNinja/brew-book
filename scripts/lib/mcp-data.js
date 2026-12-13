@@ -85,7 +85,13 @@ export async function readLocal(product, dataDir, { limits = LIMITS } = {}) {
   }
   if (!info.isFile()) throw new DataError('upstream_error', `${file} is not a file.`);
   if (info.size > limits.bytes) throw new DataError('limit_exceeded', `${file} is larger than ${limits.bytes} bytes.`);
-  return { text: await readFile(file, 'utf8'), origin: file };
+  let text;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (err) {
+    throw new DataError('upstream_error', `Could not read ${file} (${err?.code ?? err?.message ?? err}).`);
+  }
+  return { text, origin: file };
 }
 
 /**

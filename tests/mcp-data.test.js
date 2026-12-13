@@ -1,8 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import * as fsp from 'node:fs/promises';
 import { rebuildItems, fetchPublished, loadItems, dataUrl, LIMITS } from '../scripts/lib/mcp-data.js';
 import { buildDataset } from '../scripts/build-data.js';
 import { coffee, tea, review } from './helpers.js';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, readFile: vi.fn(actual.readFile) };
+});
 
 const published = (product) => {
   const issues = JSON.parse(readFileSync(product.data.sample, 'utf8'));
@@ -170,5 +176,10 @@ describe('loadItems', () => {
     expect(source.origin).toMatch(/tea\.json$/);
     expect(items.length).toBeGreaterThan(0);
     await expect(loadItems(tea, { dataDir: 'nope' })).rejects.toThrow(/^upstream_error/);
+  });
+
+  it('reports a file that fails to read after stat() as upstream_error', async () => {
+    fsp.readFile.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'EACCES' }));
+    await expect(loadItems(tea, { dataDir: 'data' })).rejects.toThrow(/^upstream_error: Could not read .*EACCES/);
   });
 });
