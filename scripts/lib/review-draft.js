@@ -6,10 +6,13 @@
  * and mapped to the issue form's field `id` and exact dropdown option text.
  */
 
-import { sanitizeField, parseRating, fieldById } from './sanitize.js';
+import { sanitizeField, parseRating, fieldById, plainNumber, numericInput } from './sanitize.js';
 import { DataError } from './mcp-data.js';
 
 export const MAX_DRAFT_URL = 8000;
+
+/** A bare number, possibly negative or with a decimal comma, e.g. "-4" or "12,5". */
+const NUMERIC = /^\s*-?\d+(?:[.,]\d+)?\s*$/;
 
 /** The form's "Other (not listed)" style placeholder option. */
 const isOther = (option) => /^other\b/i.test(option);
@@ -68,7 +71,16 @@ export function buildReviewDraft(product, form, input) {
       continue;
     }
 
-    raw[field.id] = String(value);
+    let text = typeof value === 'number' ? plainNumber(value) : value;
+    const numericField = field.type === 'rating' || field.type === 'number';
+    if (numericField && (typeof value === 'number' || NUMERIC.test(value))) {
+      text = numericInput(field, value);
+      if (text == null) {
+        ignored.push({ field: key, reason: `Out of range for "${field.label}".` });
+        continue;
+      }
+    }
+    raw[field.id] = String(text);
     // An invalid enum must not silently become its fallback ("Unknown").
     const clean = sanitizeField({ ...field, fallback: undefined }, raw, review);
     const invalidCurrency = field.type === 'currency'
@@ -112,7 +124,7 @@ export function buildReviewDraft(product, form, input) {
       params.set(entry.id, option);
       ids.push(entry.id);
     } else {
-      params.set(entry.id, Array.isArray(clean) ? clean.join(', ') : String(clean));
+      params.set(entry.id, Array.isArray(clean) ? clean.join(', ') : typeof clean === 'number' ? plainNumber(clean) : String(clean));
       ids.push(entry.id);
     }
     setBy.set(field.id, ids);

@@ -56,6 +56,21 @@ describe('rebuildItems', () => {
     const r = review({ name: 'Guji', maker: 'Wakuli' });
     expect(rebuildItems({ items: [{ slug: 'wakuli-guji-2', reviews: [r] }] }, coffee).items[0].slug).toBe('wakuli-guji-2');
     expect(rebuildItems({ items: [{ slug: 'wakuli-guji-x', reviews: [r] }] }, coffee).items[0].slug).toBe('wakuli-guji');
+    const overlong = `wakuli-guji-${'1'.repeat(421)}`;
+    expect(rebuildItems({ items: [{ slug: overlong, reviews: [r] }] }, coffee).items[0].slug).toBe('wakuli-guji');
+  });
+
+  it('does not decode entities or reinterpret numbers a second time', () => {
+    const stored = review({
+      name: 'Rock &amp; Roll', maker: 'Wakuli', origins: ['A &lt;b&gt; B'], rating: 3, cost: 0.0000001,
+    });
+    const [item] = rebuildItems({ items: [{ slug: 'wakuli-rock-amp-roll', reviews: [stored] }] }, coffee).items;
+    expect(item.name).toBe('Rock &amp; Roll');
+    expect(item.slug).toBe('wakuli-rock-amp-roll');
+    expect(item.facts.origins).toEqual(['A &lt;b&gt; B']);
+    expect(item.reviews[0].cost).toBe(0.0000001);
+    // A hostile negative rating is rejected, not flipped to 4.
+    expect(rebuildItems({ items: [{ reviews: [review({ rating: -4 })] }] }, coffee).items).toEqual([]);
   });
 
   it('splits an item that mixes identities instead of dropping reviews', () => {

@@ -135,7 +135,10 @@ node scripts/mcp-server.js --data-dir data   # offline: read data/<product>.json
 `product` is `coffee` or `tea`. Every result carries `source` (data URL,
 `generatedAt`, `buildId`). Failures are MCP tool errors with a prefix:
 `invalid_input`, `not_found`, `not_supported`, `invalid_data`,
-`upstream_error`, `limit_exceeded` or `internal_error`. Review text is
+`upstream_error`, `limit_exceeded` or `internal_error`. The one exception is
+input that breaks a tool's declared schema (an unknown `product`, or a
+`limit` out of range). The MCP SDK rejects that before the tool runs, as an
+error starting `MCP error -32602: Input validation error:`. Review text is
 user-submitted content; the server tells agents to treat it as data.
 
 **Copilot CLI**: add the server to `~/.copilot/mcp-config.json`, or run

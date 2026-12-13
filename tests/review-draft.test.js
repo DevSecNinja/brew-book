@@ -64,6 +64,15 @@ describe('buildReviewDraft', () => {
     expect(d.title).toBeNull();
   });
 
+  it('checks typed numbers against the field and never writes exponents', () => {
+    const d = draft({ rating: -4, cost: 0.0000005, weightGrams: '250' });
+    expect(d.ignored.map((i) => i.field)).toEqual(['rating']);
+    expect(params(d)).toMatchObject({ cost: '0.0000005', weight: '250' });
+    expect(params(draft({ cost: '0.0000001' })).cost).toBe('0.0000001');
+    expect(params(draft({ rating: 4, cost: 12.5 }))).toMatchObject({ rating: '4.00 – Excellent', cost: '12.5' });
+    expect(draft({ rating: '-4' }).ignored[0].field).toBe('rating');
+  });
+
   it('sanitizes in config order, whatever the key order', () => {
     const origins = `${'A'.repeat(150)}, ${'B'.repeat(150)}`;
     const first = params(draft({ origins, blend: 'Blend' }));

@@ -62,6 +62,10 @@ describe('MCP server (in memory)', () => {
     expect(down.content[0].text).toBe('upstream_error: down');
     const invalid = await client.callTool({ name: 'search_items', arguments: { product: 'cocoa' } });
     expect(invalid.isError).toBe(true);
+    // Schema violations are the documented exception to the error prefixes.
+    expect(invalid.content[0].text).toMatch(/^MCP error -32602: Input validation error/);
+    const badLimit = await client.callTool({ name: 'search_items', arguments: { product: 'coffee', limit: 500 } });
+    expect(badLimit.content[0].text).toMatch(/^MCP error -32602: Input validation error/);
   });
 
   it('drafts a review link without submitting anything', async () => {

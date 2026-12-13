@@ -10,7 +10,7 @@
 
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { sanitizeReview, cleanText } from './sanitize.js';
+import { sanitizeReview, cleanText, plainNumber, numericInput } from './sanitize.js';
 import { aggregate, slugify } from './aggregate.js';
 
 export const LIMITS = {
@@ -88,12 +88,18 @@ export async function readLocal(product, dataDir, { limits = LIMITS } = {}) {
   return { text: await readFile(file, 'utf8'), origin: file };
 }
 
+/**
+ * Stored text was already entity-decoded by the build. Escaping "&" makes the
+ * sanitizer's single decode pass a no-op, so a literal "&amp;" stays as it is.
+ */
+const reencode = (v) => (typeof v === 'string' ? v.replaceAll('&', '&amp;') : v);
+
 /** A stored (sanitized) review mapped back to the raw shape sanitizeReview() reads. */
 function toRaw(stored, product) {
   const raw = {
     id: stored.id,
-    url: stored.url,
-    submittedAt: stored.submittedAt,
+    url: reencode(stored.url),
+    submittedAt: reencode(stored.submittedAt),
     author: stored.author && typeof stored.author === 'object'
       ? { login: stored.author.login, avatarUrl: stored.author.avatarUrl, profileUrl: stored.author.profileUrl }
       : {},
@@ -106,7 +112,7 @@ function toRaw(stored, product) {
         raw[field.id] = value === true;
         break;
       case 'checklist':
-        raw[field.id] = Array.isArray(value) ? value.filter((v) => typeof v === 'string') : [];
+        raw[field.id] = Array.isArray(value) ? value.filter((v) => typeof v === 'string').map(reencode) : [];
         break;
       case 'currency':
         raw[field.id] = typeof value === 'object' ? value.code : value;
@@ -114,8 +120,13 @@ function toRaw(stored, product) {
       case 'list':
         // Lists are re-cleaned element by element after sanitizing.
         break;
+      case 'rating':
+      case 'number':
+        // Bounds first: the text parsers would turn -4 into 4.
+        raw[field.id] = typeof value === 'number' ? numericInput(field, value) : reencode(value);
+        break;
       default:
-        raw[field.id] = typeof value === 'number' ? String(value) : value;
+        raw[field.id] = typeof value === 'number' ? plainNumber(value) : reencode(value);
     }
     if (typeof raw[field.id] !== 'string' && !['flag', 'checklist', 'list'].includes(field.type)) {
       delete raw[field.id];
@@ -130,12 +141,15 @@ function resanitize(stored, product) {
   if (!review) return null;
   for (const field of product.fields.filter((f) => f.type === 'list')) {
     const values = Array.isArray(stored[field.id]) ? stored[field.id] : [];
-    review[field.id] = values.map((v) => cleanText(v)).filter(Boolean).slice(0, field.maxItems ?? 20);
+    review[field.id] = values.map((v) => cleanText(reencode(v))).filter(Boolean).slice(0, field.maxItems ?? 20);
   }
   return review;
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Longest slug the build can produce: 200-char maker + "-" + 200-char name, plus a "-N" suffix. */
+export const MAX_SLUG = 420;
 
 /**
  * Rebuild trusted items from untrusted published JSON.
@@ -192,7 +206,8 @@ export function rebuildItems(json, product, { limits = LIMITS } = {}) {
   const unclaimed = [];
   for (const item of items) {
     const base = slugify(item.maker, item.name, product.terms.item);
-    const fits = (s) => s === base || (s.startsWith(`${base}-`) && /^\d+$/.test(s.slice(base.length + 1)));
+    const fits = (s) => s.length <= MAX_SLUG
+      && (s === base || (s.startsWith(`${base}-`) && /^\d+$/.test(s.slice(base.length + 1))));
     const claim = item.reviews.map((r) => claims.get(r)).find((s) => s && fits(s) && !used.has(s));
     if (claim) {
       item.slug = claim;

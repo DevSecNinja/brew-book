@@ -69,7 +69,17 @@ core for all products, and the official MCP SDK justified and pinned. Builds on
   a limit fails with `limit_exceeded`; it is never truncated into a partial
   answer. Slugs are accepted up to the longest one the build can produce.
   Failures return MCP tool errors with a prefix: `invalid_input`, `not_found`,
-  `not_supported`, `invalid_data`, `upstream_error` or `limit_exceeded`.
+  `not_supported`, `invalid_data`, `upstream_error` or `limit_exceeded`. The
+  exception is input that violates a tool's declared schema (an unknown
+  `product`, an out-of-range `limit`). The SDK rejects it before the tool
+  runs, with its own `MCP error -32602: Input validation error:` text. Keeping
+  the schema strict lets clients see the allowed values.
+- Q: How are stored values re-checked without changing them? → A: Stored text
+  was already entity-decoded by the build, so `&` is re-escaped before the
+  second sanitize pass; a literal `&amp;` survives unchanged. Numbers are
+  passed back as plain decimals (`0.0000001`, never `1e-7`), and typed numbers
+  in drafts and stored data are checked against the field's bounds before the
+  text parsers see them, so `-4` never becomes the rating `4`.
 - Q: In what order are draft fields cleaned? → A: In product-config order,
   like `sanitizeReview()`, whatever order the caller sends them in. Some fields
   depend on earlier ones (origins are split only for blends). `list_products`

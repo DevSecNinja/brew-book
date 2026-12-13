@@ -6,7 +6,7 @@
 
 import { fieldByRole } from './sanitize.js';
 import { normalize } from './aggregate.js';
-import { DataError } from './mcp-data.js';
+import { DataError, MAX_SLUG } from './mcp-data.js';
 import { itemPath } from '../../src/seo.js';
 import { bestSettingsRows, brewGuideUrl, formatValuePer100g } from '../../src/text.js';
 
@@ -51,8 +51,7 @@ function reviewView(review, product) {
   return out;
 }
 
-/** Longest slug the build can produce: 200-char maker + "-" + 200-char name, plus a "-N" suffix. */
-export const MAX_SLUG = 420;
+export { MAX_SLUG };
 
 function findItem(items, slug) {
   if (typeof slug !== 'string' || slug.length > MAX_SLUG || !/^[a-z0-9-]+$/.test(slug)) {
