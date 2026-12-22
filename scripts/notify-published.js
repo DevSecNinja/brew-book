@@ -9,9 +9,10 @@
  * created when missing, edited when the page URL changed, left alone
  * otherwise. Re-runs and scheduled rebuilds are therefore no-ops.
  *
- * Every deploy reconciles all reviews, not only the issue behind the event:
- * the validation bot publishes with GITHUB_TOKEN, and those events start no
- * workflow, so such a review first goes live on a later run.
+ * Every deploy reconciles all reviews, not only the issue behind the event, so
+ * a link that a run missed still comes with a later one. (The validation bot
+ * publishes with GITHUB_TOKEN, whose events start no workflow, so it
+ * dispatches the Pages workflow itself right after publishing.)
  *
  * Usage:
  *   GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo BUILD_ID=... \
