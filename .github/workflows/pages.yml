@@ -85,7 +85,7 @@ jobs:
 
       - name: Publish test results
         if: always()
-        uses: DevSecNinja/.github/actions/test-report@660bafe52392fc9d8aa36a571ca8fbc3eb9895d7 # v4.12.2
+        uses: DevSecNinja/.github/actions/test-report@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
         with:
           paths: test-results.xml
           title: vitest
@@ -121,7 +121,7 @@ jobs:
     if: >-
       ${{ !cancelled() && (needs.build.result == 'success' ||
       (github.event_name == 'pull_request' && github.event.action == 'closed')) }}
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@660bafe52392fc9d8aa36a571ca8fbc3eb9895d7 # v4.12.2
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     permissions:
       contents: read
       deployments: write
@@ -155,7 +155,7 @@ jobs:
     if: >-
       ${{ !cancelled() && (needs.build.result == 'success' ||
       (github.event_name == 'pull_request' && github.event.action == 'closed')) }}
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@660bafe52392fc9d8aa36a571ca8fbc3eb9895d7 # v4.12.2
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     permissions:
       contents: read
       deployments: write
