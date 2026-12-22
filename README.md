@@ -64,8 +64,8 @@ URL on the review issue. Each issue gets one such comment, which is edited in
 place if the page URL changes, so re-runs and the daily run add nothing.
 Nothing is posted when the build or deploy fails, or for a review the live site
 doesn't contain. The validation bot's auto-publish doesn't start a Pages run by
-itself (`GITHUB_TOKEN` events never do), so for those reviews the link arrives
-with the next deploy that includes them.
+itself (`GITHUB_TOKEN` events never do), so right after publishing it
+dispatches one, which deploys the review and posts its link.
 
 > Editing a published (closed) issue does **not** re-run the validation bot —
 > that only runs on review issues that aren't published yet.

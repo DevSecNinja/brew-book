@@ -41,6 +41,7 @@ on:
   # Daily refresh so edits to already-published issues eventually show up.
   schedule:
     - cron: "0 5 * * *"
+  # Manual runs, and validate-review.yml right after it auto-publishes a review.
   workflow_dispatch:
 
 permissions:
@@ -193,8 +194,9 @@ jobs:
     # Production deploys only, and per site only when its deploy succeeded.
     # The script also waits until the live site serves this run's build, so a
     # skipped or failed deploy never produces a link. Every deploy reconciles
-    # all live reviews: the validation bot publishes with GITHUB_TOKEN, and
-    # those events start no workflow, so the link comes on the next deploy.
+    # all live reviews, so a missed link still comes with a later run. The
+    # validation bot publishes with GITHUB_TOKEN, whose events start no
+    # workflow, so it dispatches this workflow itself right after publishing.
     if: >-
       ${{ !cancelled() && github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main' && needs.build.result == 'success' }}

@@ -125,7 +125,8 @@ the generated JSON, keeping untrusted-data handling entirely at build time.
 - **Validation/auto-publish**: `validate-review.yml` runs on issue opened/edited,
   reusing `validate.js` (parse + sanitize) so "valid" guarantees a clean build;
   it comments the result and, for a valid owner submission, adds `published` +
-  closes the issue — which in turn triggers the deploy pipeline.
+  closes the issue, then dispatches the Pages workflow (events from its
+  `GITHUB_TOKEN` start no workflow, so the label and close alone would not).
 
 ## Complexity Tracking
 

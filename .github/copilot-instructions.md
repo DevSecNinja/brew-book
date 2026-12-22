@@ -68,7 +68,8 @@ GitHub Issue (bean-review / tea-review form)
 - **`.github/workflows/validate-review.yml`** runs `scripts/validate-issue.js` on
   new/edited unpublished review issues, resolves the product from the form label,
   comments the result, and auto-publishes when the author is the repo `OWNER` and
-  the review is valid. `scripts/lib/validate.js` deliberately reuses the _same_
+  the review is valid, then dispatches `pages.yml` (its `GITHUB_TOKEN` label and
+  close events start no workflow). `scripts/lib/validate.js` deliberately reuses the _same_
   parse+sanitize code as the build, so "valid" means "survives the build
   unchanged".
 - **Two renderers of the same data.** `scripts/build-site.js` emits SEO HTML

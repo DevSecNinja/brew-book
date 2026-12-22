@@ -5,6 +5,8 @@ name: Validate review
 # against that product's review schema, comment the result, and — if the
 # submitter is the repo owner and the review is valid — publish it
 # (add `published` + close). The product is resolved from the form label.
+# Events from GITHUB_TOKEN start no workflow, so after publishing it dispatches
+# the Pages workflow itself; that run deploys the review and links its page.
 on:
   issues:
     types:
@@ -13,7 +15,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: validate-issue-${{ github.event.issue.number }}
@@ -28,6 +29,11 @@ jobs:
        contains(github.event.issue.labels.*.name, 'tea-review')) &&
       !contains(github.event.issue.labels.*.name, 'published')
     runs-on: ubuntu-latest
+    permissions:
+      # gh workflow run: the one GITHUB_TOKEN event that does start a run.
+      actions: write
+      contents: read
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       NUMBER: ${{ github.event.issue.number }}
@@ -50,6 +56,7 @@ jobs:
         run: gh issue comment "$NUMBER" --repo "$REPO" --body-file .issue-comment.md
 
       - name: Auto-publish the owner's valid review
+        id: publish
         if: >-
           steps.validate.outputs.valid == 'true' &&
           github.event.issue.author_association == 'OWNER' &&
@@ -57,3 +64,11 @@ jobs:
         run: |-
           gh issue edit "$NUMBER" --repo "$REPO" --add-label published
           gh issue close "$NUMBER" --repo "$REPO" --reason completed
+
+      # The label and close above start no workflow (GITHUB_TOKEN events never
+      # do), and a Pages run from the submission itself may already have read
+      # the issues before the review was published. Dispatch a fresh run so the
+      # review goes live now and its review-links job comments the page URL.
+      - name: Redeploy the sites with the new review
+        if: steps.publish.outcome == 'success'
+        run: gh workflow run pages.yml --ref main --repo "$REPO"

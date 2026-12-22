@@ -50,8 +50,8 @@ link comment.
 ### Edge Cases
 
 - The validation bot publishes with `GITHUB_TOKEN`, whose events start no
-  workflow. The link must still appear, with the next deploy that includes the
-  review.
+  workflow. It therefore dispatches the Pages workflow right after publishing,
+  and that run's deploy posts the link.
 - A build that fell back to the sample fixtures reuses real issue numbers and
   must never produce links.
 - A comment by someone else that contains the marker must not count.
