@@ -113,9 +113,6 @@ async function main() {
     generatedAt: new Date().toISOString(),
     buildId: '__BUILD_ID__',
     product: product.id,
-    // `github` only for live issues; the review-link notifier relies on it,
-    // because the sample fixtures reuse real issue numbers.
-    source,
     itemCount: items.length,
     reviewCount: reviews.length,
     items,
