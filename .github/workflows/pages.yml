@@ -19,6 +19,10 @@ on:
       - main
     paths-ignore:
       - "**.md"
+  # No paths filter here: `Test & build both sites` is a required status
+  # check, so it must report on every pull request. A docs-only change is
+  # detected inside the build job instead, which then passes without doing
+  # the expensive work.
   pull_request:
     types:
       - opened
@@ -26,8 +30,6 @@ on:
       - synchronize
       - reopened
       - closed
-    paths-ignore:
-      - "**.md"
   # Rebuild when reviews are published/unpublished or edited.
   issues:
     types:
@@ -64,23 +66,49 @@ jobs:
     permissions:
       contents: read
       issues: read
+    outputs:
+      docs-only: ${{ steps.changes.outputs.docs-only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request checks out its merge commit; its first parent is
+          # the base branch tip, which the change check below diffs against.
+          fetch-depth: 2
+
+      # Mirrors the `**.md` filter on push: a pull request that only touches
+      # Markdown passes this required check without installing, testing,
+      # building or deploying anything. When in doubt, run everything.
+      - name: Detect docs-only change
+        id: changes
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          docs_only=false
+          if changed="$(git diff --name-only HEAD^1 HEAD)"; then
+            if [ -n "${changed}" ] && ! grep -qv '\.md$' <<<"${changed}"; then
+              docs_only=true
+              echo "Only Markdown changed; skipping tests, build and deploy."
+            fi
+          else
+            echo "::warning::Could not diff against the base branch; running the full job."
+          fi
+          echo "docs-only=${docs_only}" >>"${GITHUB_OUTPUT}"
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: ${{ steps.changes.outputs.docs-only != 'true' }}
         with:
           # renovate: datasource=node-version depName=node
           node-version: "24"
           cache: npm
 
       - run: npm ci
+        if: ${{ steps.changes.outputs.docs-only != 'true' }}
 
       - run: npm test -- --reporter=default --reporter=junit --outputFile.junit=test-results.xml
+        if: ${{ steps.changes.outputs.docs-only != 'true' }}
 
       - name: Publish test results
-        if: always()
+        if: ${{ always() && steps.changes.outputs.docs-only != 'true' }}
         uses: DevSecNinja/.github/actions/test-report@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
         with:
           paths: test-results.xml
@@ -90,6 +118,7 @@ jobs:
       # fixtures, so preview deploys never run unreviewed code against the
       # GitHub API. Only the production branch reads live published issues.
       - name: Build both sites
+        if: ${{ steps.changes.outputs.docs-only != 'true' }}
         env:
           GITHUB_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
           APP_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -98,12 +127,14 @@ jobs:
             npm run build
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.changes.outputs.docs-only != 'true' }}
         with:
           name: site-coffee
           path: dist/coffee
           retention-days: 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.changes.outputs.docs-only != 'true' }}
         with:
           name: site-tea
           path: dist/tea
@@ -113,7 +144,7 @@ jobs:
     name: Bean Book (coffee)
     needs: build
     if: >-
-      ${{ !cancelled() && (needs.build.result == 'success' ||
+      ${{ !cancelled() && ((needs.build.result == 'success' && needs.build.outputs.docs-only != 'true') ||
       (github.event_name == 'pull_request' && github.event.action == 'closed')) }}
     uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     permissions:
@@ -147,7 +178,7 @@ jobs:
     name: Leaf Book (tea)
     needs: build
     if: >-
-      ${{ !cancelled() && (needs.build.result == 'success' ||
+      ${{ !cancelled() && ((needs.build.result == 'success' && needs.build.outputs.docs-only != 'true') ||
       (github.event_name == 'pull_request' && github.event.action == 'closed')) }}
     uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     permissions:
