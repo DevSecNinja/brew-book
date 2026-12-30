@@ -12,7 +12,7 @@ own `sanitizeReview()`/`aggregate()` and never writes.
 ## Commands
 
 ```bash
-mise install                 # provision pinned tooling (Node 24, dprint, actionlint, yamllint, shellcheck, gitleaks)
+mise install                 # provision pinned tooling (Node, dprint, actionlint, yamllint, shellcheck, gitleaks)
 npm ci                       # dev dependencies
 npm run build                # both sites -> dist/coffee + dist/tea
 npm run build:coffee         # one product (build-data.js <id> then build-site.js <id>)
