@@ -100,7 +100,7 @@ jobs:
         if: ${{ steps.changes.outputs.docs-only != 'true' }}
         with:
           # renovate: datasource=node-version depName=node
-          node-version: "26"
+          node-version: "26.15.1"
           cache: npm
 
       - run: npm ci
